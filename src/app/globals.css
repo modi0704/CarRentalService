@@ -77,12 +77,33 @@
     cursor: pointer;
   }
   @media (prefers-reduced-motion: reduce) {
-    *,
+    *:not(.toast),
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Only fades, so it is also fine for people who ask for less motion. */
+@layer components {
+  .toast {
+    animation: toast 4s forwards;
+  }
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  90% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
   }
 }

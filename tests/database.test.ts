@@ -223,12 +223,15 @@ describe("each shop only sees its own data", () => {
     expect(await as(null, () => count("plans"))).toBe(4);
   });
 
-  test("nobody can write directly yet", async () => {
+  test("bookings, plans and roles can't be written directly", async () => {
     for (const sql of [
-      "update businesses set name = 'Hacked'",
       "delete from bookings",
+      "delete from businesses",
       "update subscriptions set plan_id = 'premium'",
+      "update businesses set brand_color = '#000000'",
+      "update memberships set role = 'owner'",
       `insert into memberships values ('${one.admin}', '${one.business}', 'owner')`,
+      `insert into invites (business_id, email) values ('${one.business}', 'x@test.local')`,
     ])
       expect(await refused(() => as(one.owner, () => db.query(sql)))).toContain("permission denied");
   });
@@ -266,4 +269,190 @@ test("a shop link can't take over one of our own pages", async () => {
     expect(await refused(() => db.query("insert into businesses (name, slug) values ('Shop', $1)", [slug]))).toMatch(
       /businesses_slug_check/,
     );
+});
+
+describe("shop sign-up, settings and team", () => {
+  const person = async (email = `${randomUUID()}@test.local`, confirmed = true) => {
+    const id = randomUUID();
+    await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, $3)", [
+      id,
+      email,
+      confirmed ? new Date() : null,
+    ]);
+    return id;
+  };
+  const create = (user: string | null, slug: string) =>
+    as(user, () => db.query("select create_shop(' Test Shop ', $1, 'Cotabato City') as id", [slug])).then(
+      (r) => r.rows[0].id as string,
+    );
+  const invite = (user: string, email: string) => as(user, () => db.query("select invite_admin($1)", [email]));
+  const invites = (user: string) =>
+    as(user, () => db.query("select * from my_invites()")).then((r) => r.rows as { id: string; shop_name: string }[]);
+  const accept = (user: string, id: string) => as(user, () => db.query("select accept_invite($1)", [id]));
+  const setPlan = (shop: string, plan: string, status = "active") =>
+    db.query("update subscriptions set plan_id = $2, status = $3 where business_id = $1", [shop, plan, status]);
+
+  let owner: string;
+  let shop: string;
+  beforeEach(async () => {
+    owner = await person();
+    shop = await create(owner, "test-new");
+  });
+
+  test("a new shop starts a 14-day trial with Business limits", async () => {
+    const { rows } = await as(owner, () =>
+      db.query(
+        `select b.name, s.plan_id, s.status, m.role, extract(day from s.trial_ends_at - now())::int as days
+         from businesses b join subscriptions s on s.business_id = b.id join memberships m on m.business_id = b.id`,
+      ),
+    );
+    expect(rows).toEqual([{ name: "Test Shop", plan_id: "business", status: "trial", role: "owner", days: 14 }]);
+  });
+
+  test("one shop per person, one shop per link, and only when logged in", async () => {
+    expect(await refused(() => create(owner, "test-other"))).toBe("already_has_shop");
+    const other = await person();
+    expect(await refused(() => create(other, "test-new"))).toBe("businesses_slug_key");
+    expect(await refused(() => create(other, "join"))).toBe("businesses_slug_check_own_pages");
+    expect(await refused(() => create(null, "test-other"))).toContain("permission denied");
+  });
+
+  test("only the owner changes the shop, and only while it isn't locked", async () => {
+    const admin = await person("admin@test.local");
+    await invite(owner, "admin@test.local");
+    await accept(admin, (await invites(admin))[0].id);
+    const rename = (user: string) =>
+      as(user, () => db.query("update businesses set name = 'New name' where id = $1", [shop])).then((r) => r.rowCount);
+
+    expect(await rename(admin)).toBe(0);
+    expect(await rename(await person())).toBe(0);
+    expect(await rename(owner)).toBe(1);
+    for (const status of ["locked", "cancelled"]) {
+      await setPlan(shop, "business", status);
+      expect(await rename(owner)).toBe(0);
+    }
+  });
+
+  test.each([
+    ["messenger_link", "messenger_url = 'https://evil.example/m.me/shop'"],
+    ["messenger_link", "messenger_url = 'javascript:alert(1)'"],
+    ["gcash_mobile", "gcash_name = 'Ana', gcash_number = '12345'"],
+    ["gcash_complete", "gcash_number = '09171234567'"],
+    ["bank_complete", "bank_name = 'BDO'"],
+    ["logo_is_own_file", "logo_url = 'https://evil.example/a.png'"],
+    ["businesses_check", "reservation_fee_type = 'percent', reservation_fee_value = 101"],
+    ["businesses_check1", "cancel_rule = 'refundable_before'"],
+  ])("%s refuses %s", async (rule, change) => {
+    expect(await refused(() => as(owner, () => db.query(`update businesses set ${change}`)))).toBe(rule);
+  });
+
+  test("shop pictures: only the owner, only in the shop's own folder", async () => {
+    const add = (user: string, folder: string) =>
+      as(user, () =>
+        db.query("insert into storage.objects (bucket_id, name) values ('shop-assets', $1)", [`${folder}/a.png`]),
+      );
+    await add(owner, shop);
+    expect(await refused(() => add(owner, randomUUID()))).toContain("row-level security");
+    const stranger = await person();
+    expect(await refused(() => add(stranger, shop))).toContain("row-level security");
+  });
+
+  test("an invite only works for the confirmed owner of that email", async () => {
+    await invite(owner, " Ana@Test.local ");
+    const stranger = await person();
+    const unconfirmed = await person("ana@test.local", false);
+    expect(await invites(stranger)).toEqual([]);
+    expect(await invites(unconfirmed)).toEqual([]);
+    const { rows } = await db.query("select id from invites where business_id = $1", [shop]);
+    for (const user of [stranger, unconfirmed])
+      expect(await refused(() => accept(user, rows[0].id))).toBe("invite_gone");
+
+    await db.query("update auth.users set email_confirmed_at = now() where id = $1", [unconfirmed]);
+    expect(await invites(unconfirmed)).toEqual([{ id: rows[0].id, shop_name: "Test Shop" }]);
+    await accept(unconfirmed, rows[0].id);
+    const team = await as(unconfirmed, () => db.query("select user_id, role from my_team()"));
+    expect(team.rows).toEqual([
+      { user_id: owner, role: "owner" },
+      { user_id: unconfirmed, role: "admin" },
+    ]);
+    expect(await refused(() => accept(unconfirmed, rows[0].id))).toBe("already_has_shop");
+    expect((await as(stranger, () => db.query("select * from my_team()"))).rows).toEqual([]);
+  });
+
+  test("the plan limits the team, waiting invites included", async () => {
+    for (const n of [1, 2, 3, 4]) await invite(owner, `a${n}@test.local`);
+    expect(await refused(() => invite(owner, "a5@test.local"))).toBe("team_full");
+    expect(await refused(() => invite(owner, "a1@test.local"))).toBe("already_invited");
+
+    await as(owner, () => db.query("delete from invites where email = 'a4@test.local'"));
+    await invite(owner, "a5@test.local");
+
+    // moved to a smaller plan before the invite was accepted
+    await setPlan(shop, "starter");
+    const late = await person("a1@test.local");
+    expect(await refused(async () => accept(late, (await invites(late))[0].id))).toBe("team_full");
+    await setPlan(shop, "premium");
+    for (const n of [6, 7, 8]) await invite(owner, `a${n}@test.local`);
+  });
+
+  test("admins can't invite, remove people or see invites; owners can't be removed", async () => {
+    const admin = await person("admin@test.local");
+    await invite(owner, "admin@test.local");
+    await accept(admin, (await invites(admin))[0].id);
+    await invite(owner, "next@test.local");
+
+    expect(await refused(() => invite(admin, "x@test.local"))).toBe("not_allowed");
+    expect(await as(admin, () => count("invites"))).toBe(0);
+    const remove = (by: string, who: string) =>
+      as(by, () => db.query("delete from memberships where user_id = $1", [who])).then((r) => r.rowCount);
+    expect(await remove(admin, owner)).toBe(0);
+    expect(await remove(admin, admin)).toBe(0);
+    expect(await remove(owner, owner)).toBe(0);
+    expect(await remove(owner, admin)).toBe(1);
+    expect(await as(admin, () => count("businesses"))).toBe(0);
+  });
+});
+
+test("two people joining the last place at the same moment: only one gets in", async () => {
+  const clients = [0, 1].map(() => new Client({ connectionString: url }));
+  await Promise.all(clients.map((c) => c.connect()));
+  const people = [randomUUID(), randomUUID(), randomUUID()];
+  const shop = randomUUID();
+  const [a] = clients;
+  try {
+    for (const id of people)
+      await a.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())", [id, `${id}@test.local`]);
+    await a.query("insert into businesses (id, name, slug) values ($1, 'Race', $2)", [shop, `race-${shop.slice(0, 8)}`]);
+    await a.query("insert into memberships values ($1, $2, 'owner')", [people[0], shop]);
+    // Growth: 2 people. The owner is one, so one place is left for two invites.
+    await a.query("insert into subscriptions (business_id, plan_id, status) values ($1, 'growth', 'active')", [shop]);
+    await a.query("insert into invites (business_id, email) values ($1, $2), ($1, $3)", [
+      shop,
+      ...people.slice(1).map((id) => `${id}@test.local`),
+    ]);
+    const { rows } = await a.query("select id, email from invites where business_id = $1", [shop]);
+    const results = await Promise.allSettled(
+      clients.map(async (c, i) => {
+        await c.query("begin");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: people[i + 1], role: "authenticated" }),
+        ]);
+        await c.query("set local role authenticated");
+        const mine = rows.find((r) => r.email === `${people[i + 1]}@test.local`);
+        return c.query("select accept_invite($1)", [mine.id]).then(
+          () => c.query("commit"),
+          async (e) => {
+            await c.query("rollback");
+            throw e;
+          },
+        );
+      }),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(results.find((r) => r.status === "rejected")).toMatchObject({ reason: { message: "team_full" } });
+  } finally {
+    await a.query("delete from businesses where id = $1", [shop]);
+    await a.query("delete from auth.users where id = any($1)", [people]);
+    await Promise.all(clients.map((c) => c.end()));
+  }
 });

@@ -30,7 +30,7 @@ export function SignUpForm() {
   return (
     <>
       <h1 className="text-title">Create your account</h1>
-      <p className="mt-1 mb-6 text-grey">For car rental shop owners.</p>
+      <p className="mt-1 mb-6 text-grey">For car rental shops and their team.</p>
       <form action={action} noValidate className="space-y-4">
         {state.problem && <Notice look="error">{state.problem}</Notice>}
         <Field

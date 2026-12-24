@@ -28,6 +28,7 @@ exit /b 1
 :database
 echo Starting the database...
 call npm run db:start >"%TEMP%\rentako-start.log" 2>&1
+if not errorlevel 1 call npm run db:update >>"%TEMP%\rentako-start.log" 2>&1
 if errorlevel 1 (
   type "%TEMP%\rentako-start.log"
   echo.

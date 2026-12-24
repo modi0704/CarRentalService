@@ -10,9 +10,10 @@
     "types": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "db:start": "supabase start -x imgproxy,supavisor,postgres-meta",
+    "db:update": "supabase migration up",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > src/lib/supabase/types.ts"
+    "db:types": "supabase gen types typescript > src/lib/supabase/types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -2,7 +2,7 @@
 
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { fieldErrors, text } from "../form";
 import { createClient } from "../supabase/server";
 import { emailSchema, logInSchema, newPasswordSchema, passwordHint, signUpSchema } from "./schemas";
 
@@ -22,18 +22,16 @@ export type AuthState = {
   done?: boolean;
 };
 
-const text = (form: FormData, key: string) => String(form.get(key) ?? "");
-
-function fieldErrors(error: z.ZodError) {
-  const errors: Record<string, string> = {};
-  for (const issue of error.issues) errors[String(issue.path[0])] ??= issue.message;
-  return errors;
-}
-
 function problemText(error: AuthError) {
   if (error.status === 429) return "Too many tries. Wait a few minutes, then try again.";
   console.error("Login service error:", error.code ?? error.name, error.status);
   return "Something went wrong on our side. Please try again.";
+}
+
+/** New owners set up their shop first. */
+async function firstPage(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { count } = await supabase.from("memberships").select("*", { count: "exact", head: true });
+  return count === 0 ? "/welcome" : "/dashboard";
 }
 
 export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
@@ -70,7 +68,7 @@ export async function confirmEmail(_: AuthState, form: FormData): Promise<AuthSt
   const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash: text(form, "token") });
   if (error?.status === 429) return { problem: problemText(error) };
   if (error) return { badLink: true };
-  redirect("/dashboard");
+  redirect(await firstPage(supabase));
 }
 
 export async function logIn(_: AuthState, form: FormData): Promise<AuthState> {
@@ -83,7 +81,7 @@ export async function logIn(_: AuthState, form: FormData): Promise<AuthState> {
   if (error?.code === "email_not_confirmed") return { typed, notConfirmed: true };
   if (error?.code === "invalid_credentials") return { typed, problem: "Wrong email or password." };
   if (error) return { typed, problem: problemText(error) };
-  redirect("/dashboard");
+  redirect(await firstPage(supabase));
 }
 
 export async function sendResetLink(_: AuthState, form: FormData): Promise<AuthState> {

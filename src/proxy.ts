@@ -20,8 +20,8 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const inDashboard = request.nextUrl.pathname.startsWith("/dashboard");
-  if (Boolean(data) === inDashboard) return response;
+  const needsLogin = /^\/(dashboard|welcome)(\/|$)/.test(request.nextUrl.pathname);
+  if (Boolean(data) === needsLogin) return response;
 
   const redirect = NextResponse.redirect(new URL(data ? "/dashboard" : "/login", request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
@@ -30,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/signup", "/forgot-password"],
+  matcher: ["/dashboard/:path*", "/welcome", "/login", "/signup", "/join", "/forgot-password"],
 };

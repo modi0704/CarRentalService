@@ -3,6 +3,7 @@ import { SmallIcon } from "./small-icon";
 
 const looks = {
   error: { box: "bg-red-100 text-red", icon: "warning" },
+  info: { box: "bg-blue-100 text-blue-900", icon: "message" },
   good: { box: "bg-green-100 text-green", icon: "check" },
 } as const;
 

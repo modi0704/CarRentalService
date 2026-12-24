@@ -53,14 +53,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"base_city": string | null,"brand_button_color": string | null,"brand_color": string | null,"cancel_hours": number | null,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"created_at": string,"gcash_name": string | null,"gcash_number": string | null,"gcash_qr_url": string | null,"hold_hours": number,"id": string,"logo_url": string | null,"maya_name": string | null,"maya_number": string | null,"messenger_url": string | null,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"slug": string
+                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"base_city": string | null,"brand_button_color": string | null,"brand_color": string | null,"cancel_hours": number | null,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"created_at": string,"gcash_name": string | null,"gcash_number": string | null,"gcash_qr_url": string | null,"hold_hours": number,"id": string,"logo_url": string | null,"maya_name": string | null,"maya_number": string | null,"maya_qr_url": string | null,"messenger_url": string | null,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"messenger_url"?: string | null,"name": string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug": string
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"maya_qr_url"?: string | null,"messenger_url"?: string | null,"name": string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug": string
                   }
                   Update: {
-                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"messenger_url"?: string | null,"name"?: string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug"?: string
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"maya_qr_url"?: string | null,"messenger_url"?: string | null,"name"?: string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug"?: string
                   }
                   Relationships: [
                     
@@ -89,6 +89,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "vehicles"
       referencedColumns: ["business_id","id"]
+    }
+                  ]
+                },"invites": {
+                  Row: {
+                    "business_id": string,"created_at": string,"email": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"email": string,"id"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"email"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
     }
                   ]
                 },"invoices": {
@@ -235,7 +255,25 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "accept_invite":
+{ Args: { "invite": string }; Returns: undefined
+                           },
+"create_shop":
+{ Args: { "shop_city": string,"shop_name": string,"shop_slug": string }; Returns: string
+                           },
+"invite_admin":
+{ Args: { "invite_email": string }; Returns: undefined
+                           },
+"my_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"shop_name": string
+            }[]
+                           },
+"my_team":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"name": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+            }[]
+                           }
           }
           Enums: {
             "billing_cycle": "monthly"|"annual","booking_status": "held"|"payment_submitted"|"confirmed"|"active"|"completed"|"cancelled"|"expired","cancel_rule": "non_refundable"|"refundable_before","drive_option": "self_drive"|"with_driver","invoice_status": "unpaid"|"paid"|"void","member_role": "owner"|"admin","payment_method": "gcash"|"maya"|"bank"|"cash"|"gateway","payment_type": "reservation_fee"|"balance"|"deposit"|"deposit_refund"|"refund","reservation_fee_type": "fixed"|"percent","subscription_status": "trial"|"active"|"past_due"|"locked"|"cancelled","trip_scope": "in_town"|"out_of_town","vehicle_status": "available"|"maintenance"|"hidden"

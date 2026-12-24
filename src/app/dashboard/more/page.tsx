@@ -1,35 +1,99 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SubmitButton } from "@/components/button";
+import { RowLink } from "@/components/row-link";
 import { logOut } from "@/lib/auth/actions";
 import { getUser } from "@/lib/auth/user";
+import { formatDate } from "@/lib/date";
+import { formatPeso } from "@/lib/money";
+import { getShop, pictureUrl } from "@/lib/shop/shop";
+import { getTeam } from "@/lib/shop/team";
 import { PageFrame } from "../page-frame";
 
 export const metadata: Metadata = { title: "More" };
+
+async function ShopCard() {
+  const { name, logo_url, subscription } = await getShop();
+  const { status, trial_ends_at, plan } = subscription;
+  const [text, colors] = {
+    trial: [`Free trial until ${trial_ends_at && formatDate(new Date(trial_ends_at))}`, "bg-blue-100 text-blue-700"],
+    active: [`${plan.name} plan`, "bg-green-100 text-green"],
+    past_due: ["Payment due", "bg-yellow-100 text-ink"],
+    locked: ["Locked", "bg-red-100 text-red"],
+    cancelled: ["Cancelled", "bg-page text-grey"],
+  }[status];
+  const logo = pictureUrl(logo_url);
+  return (
+    <>
+      {logo && (
+        // eslint-disable-next-line @next/next/no-img-element -- already made small before upload
+        <img src={logo} alt="" className="size-14 shrink-0 rounded-field object-contain" />
+      )}
+      <div className="min-w-0">
+        <p className="text-card break-words">{name}</p>
+        <p className={`mt-1 inline-block rounded-full px-3 py-1 text-small font-semibold ${colors}`}>{text}</p>
+      </div>
+    </>
+  );
+}
+
+const City = async () => (await getShop()).base_city;
+
+async function Payments() {
+  const shop = await getShop();
+  const ways = [shop.gcash_number && "GCash", shop.maya_number && "Maya", shop.bank_account_number && "Bank"];
+  return ways.filter(Boolean).join(", ") || "Not set yet";
+}
+
+async function Rules() {
+  const { reservation_fee_type, reservation_fee_value, hold_hours } = await getShop();
+  const fee = reservation_fee_type === "fixed" ? formatPeso(reservation_fee_value) : `${reservation_fee_value}%`;
+  return `${fee} to reserve, ${hold_hours} ${hold_hours === 1 ? "hour" : "hours"} to pay`;
+}
+
+async function Team() {
+  const [team, { subscription }] = await Promise.all([getTeam(), getShop()]);
+  const max = subscription.plan.max_admin_users;
+  return max ? `${team.length} of ${max} people` : `${team.length} ${team.length === 1 ? "person" : "people"}`;
+}
 
 async function Account() {
   const { name, email } = await getUser();
   return (
     <>
-      <p className="text-card">{name}</p>
-      <p className="break-words text-grey">{email}</p>
+      <p className="font-semibold">{name}</p>
+      <p className="text-row break-words text-grey">{email}</p>
     </>
   );
 }
 
+const wait = (part: React.ReactNode) => <Suspense>{part}</Suspense>;
+
 export default function Page() {
   return (
     <PageFrame title="More">
-      <section className="rounded-card border border-line bg-white p-5">
-        <div className="mb-5 min-h-12">
-          <Suspense>
-            <Account />
-          </Suspense>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <section className="flex min-h-24 items-center gap-4 rounded-card border border-line bg-white p-4 sm:p-5">
+            {wait(<ShopCard />)}
+          </section>
+          <section className="overflow-hidden rounded-card border border-line bg-white">
+            <h2 className="sr-only">Settings</h2>
+            <ul className="divide-y divide-line">
+              <RowLink href="/dashboard/more/details" icon="settings" title="Shop details" text={wait(<City />)} />
+              <RowLink href="/dashboard/more/payments" icon="payment" title="How renters pay" text={wait(<Payments />)} />
+              <RowLink href="/dashboard/more/rules" icon="bookings" title="Booking rules" text={wait(<Rules />)} />
+              <RowLink href="/dashboard/more/team" icon="team" title="Team" text={wait(<Team />)} />
+            </ul>
+          </section>
         </div>
-        <form action={logOut}>
-          <SubmitButton look="second">Log out</SubmitButton>
-        </form>
-      </section>
+        <section className="rounded-card border border-line bg-white p-4 sm:p-5">
+          <div className="mb-4 min-h-11">{wait(<Account />)}</div>
+          <form action={logOut}>
+            <SubmitButton look="second">Log out</SubmitButton>
+          </form>
+        </section>
+      </div>
     </PageFrame>
   );
 }

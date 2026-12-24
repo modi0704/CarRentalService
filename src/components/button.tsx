@@ -9,6 +9,7 @@ const looks = {
   second: "border border-field bg-white text-ink hover:bg-page",
   text: "text-blue-700 underline-offset-4 hover:underline",
   danger: "border border-red bg-white text-red hover:bg-red-100",
+  final: "bg-red text-white hover:opacity-90", // only inside an "Are you sure?" box
 };
 
 type Look = { look?: keyof typeof looks; className?: string; children: ReactNode };
