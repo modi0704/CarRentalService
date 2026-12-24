@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createShopSchema, paymentsSchema, pictureType, rulesSchema, toMessengerLink, toMobile, toSlug } from "@/lib/shop/schemas";
+import { teamCount } from "@/lib/shop/team-count";
 
 test.each([
   ["Yana's Car Rental", "yanas-car-rental"],
@@ -74,4 +75,12 @@ test("a file is judged by its content", () => {
   expect(pictureType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("jpg");
   expect(pictureType(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
   expect(pictureType(new TextEncoder().encode("RIFF1234WEBPVP8 "))).toBe("webp");
+});
+
+test("the team count includes waiting invites, like the plan's limit", () => {
+  expect(teamCount(1, 5, 0)).toBe("1 of 5 places used");
+  expect(teamCount(1, 5, 1)).toBe("2 of 5 places used");
+  expect(teamCount(1, 1, 0)).toBe("1 of 1 place used");
+  expect(teamCount(1, null, 2)).toBe("1 person");
+  expect(teamCount(2, 5)).toBe("2 people"); // members can't see invites
 });

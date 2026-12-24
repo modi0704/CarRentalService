@@ -7,7 +7,8 @@ import { getUser } from "@/lib/auth/user";
 import { formatDate } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
 import { getShop, pictureUrl } from "@/lib/shop/shop";
-import { getTeam } from "@/lib/shop/team";
+import { getInvites, getTeam } from "@/lib/shop/team";
+import { teamCount } from "@/lib/shop/team-count";
 import { PageFrame } from "../page-frame";
 
 export const metadata: Metadata = { title: "More" };
@@ -52,9 +53,9 @@ async function Rules() {
 }
 
 async function Team() {
-  const [team, { subscription }] = await Promise.all([getTeam(), getShop()]);
-  const max = subscription.plan.max_admin_users;
-  return max ? `${team.length} of ${max} people` : `${team.length} ${team.length === 1 ? "person" : "people"}`;
+  const { isOwner, subscription } = await getShop();
+  const [team, invites] = await Promise.all([getTeam(), isOwner ? getInvites() : undefined]);
+  return teamCount(team.length, subscription.plan.max_admin_users, invites?.length);
 }
 
 async function Account() {

@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/env";
 import { cancelInvite, removeAdmin } from "@/lib/shop/actions";
 import { getShop } from "@/lib/shop/shop";
 import { getInvites, getTeam } from "@/lib/shop/team";
+import { teamCount } from "@/lib/shop/team-count";
 import { PageFrame } from "../../page-frame";
 import { CopyInvite, InviteForm } from "./invite";
 
@@ -26,7 +27,7 @@ async function Team() {
     <div className="max-w-2xl space-y-4">
       <section className="rounded-card border border-line bg-white">
         <h2 className="px-4 pt-4 text-section sm:px-5">
-          {max === null ? "People" : `${team.length} of ${max} people`}
+          {teamCount(team.length, max, shop.isOwner ? invites.length : undefined)}
         </h2>
         <ul className="divide-y divide-line">
           {team.map((person) => (
