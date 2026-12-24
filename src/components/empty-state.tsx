@@ -1,0 +1,12 @@
+export function EmptyState({ icon, title, text }: { icon: string; title: string; text: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-card border border-line bg-white px-6 py-12 text-center">
+      <span className="grid size-18 place-items-center rounded-sheet bg-blue-100">
+        {/* eslint-disable-next-line @next/next/no-img-element -- small SVG, nothing to optimize */}
+        <img src={`/icons/${icon}.svg`} alt="" width={44} height={44} />
+      </span>
+      <h2 className="mt-4 text-section">{title}</h2>
+      <p className="mt-1 max-w-sm text-grey">{text}</p>
+    </div>
+  );
+}

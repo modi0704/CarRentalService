@@ -1,0 +1,47 @@
+@echo off
+title RentaKo - keep this window open
+cd /d "%~dp0"
+
+curl -s http://localhost:3000 2>nul | findstr /c:"RentaKo" >nul
+if not errorlevel 1 (
+  echo RentaKo is already running.
+  start "" http://localhost:3000
+  exit /b 0
+)
+
+docker info >nul 2>&1
+if not errorlevel 1 goto database
+echo Starting Docker. This can take a minute or two...
+start "" "%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
+set /a tries=0
+:waitdocker
+ping -n 4 127.0.0.1 >nul
+docker info >nul 2>&1
+if not errorlevel 1 goto database
+set /a tries+=1
+if %tries% lss 60 goto waitdocker
+echo.
+echo Docker did not start. Open Docker Desktop yourself, then try again.
+pause
+exit /b 1
+
+:database
+echo Starting the database...
+call npm run db:start >"%TEMP%\rentako-start.log" 2>&1
+if errorlevel 1 (
+  type "%TEMP%\rentako-start.log"
+  echo.
+  echo The database did not start. Send Claude a screenshot of this window.
+  pause
+  exit /b 1
+)
+
+echo.
+echo   RentaKo:     http://localhost:3000
+echo   Test emails: http://127.0.0.1:54324
+echo.
+echo   Keep this window open while you use RentaKo. Close it to stop.
+echo.
+start "" /b powershell -NoProfile -Command "for ($i = 0; $i -lt 60; $i++) { try { Invoke-WebRequest -UseBasicParsing http://localhost:3000 | Out-Null; Start-Process http://localhost:3000; break } catch { Start-Sleep 1 } }"
+call npm run dev
+pause

@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/* All values come from RENTAKO_DESIGN.md. Tailwind's own colors, sizes and
+   corners are switched off so nothing outside the design can slip in. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-blue-900: #12235a;
+  --color-blue-700: #1d3a8f;
+  --color-blue-300: #9db3ec;
+  --color-blue-100: #e6ebf8;
+  --color-yellow-500: #ffcb2e;
+  --color-yellow-600: #f5b800;
+  --color-yellow-100: #fff1c2;
+  --color-ink: #161b2e;
+  --color-grey: #5a6072;
+  --color-field: #868c9c;
+  --color-line: #e2e3e8;
+  --color-page: #f5f5f3;
+  --color-red: #b3261e;
+  --color-red-100: #fce3e0;
+  --color-green: #14603a;
+  --color-green-100: #ddf3e4;
+
+  --text-*: initial;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
+  --text-title--font-weight: 800;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.625rem;
+  --text-section--font-weight: 700;
+  --text-card: 1.0625rem;
+  --text-card--line-height: 1.5rem;
+  --text-card--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-row: 0.875rem;
+  --text-row--line-height: 1.25rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+
+  --radius-*: initial;
+  --radius-field: 0.75rem;
+  --radius-card: 1rem;
+  --radius-sheet: 1.25rem;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-float: 0 -1px 0 #e2e3e8, 0 -6px 20px rgb(18 35 90 / 0.06);
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-page text-body text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-blue-700);
+    outline-offset: 2px;
+  }
+  .on-blue :focus-visible {
+    outline-color: var(--color-yellow-500);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+  </head>
+  <body style="margin:0;background:#F5F5F3;padding:32px 16px;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#161B2E">
+    <div style="max-width:440px;margin:0 auto;background:#ffffff;border:1px solid #E2E3E8;border-radius:16px;padding:28px 24px">
+      <p style="margin:0 0 20px;font-size:18px;font-weight:800;color:#12235A">RentaKo</p>
+      <h1 style="margin:0 0 8px;font-size:22px;line-height:28px">Reset your password</h1>
+      <p style="margin:0 0 22px;font-size:16px;line-height:24px">Tap the button to choose a new password.</p>
+      <a href="{{ .SiteURL }}/reset-password?token={{ .TokenHash }}" style="display:inline-block;background:#FFCB2E;color:#12235A;font-size:16px;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:12px">Choose a new password</a>
+      <p style="margin:22px 0 0;font-size:14px;line-height:20px;color:#5A6072">The link works for 1 hour. If you didn't ask for this, ignore this email. Your password stays the same.</p>
+    </div>
+  </body>
+</html>

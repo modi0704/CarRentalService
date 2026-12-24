@@ -1,0 +1,360 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "bookings": {
+                  Row: {
+                    "admin_notes": string | null,"base_rent_total": number,"business_id": string,"cancelled_reason": string | null,"code": string,"created_at": string,"customer_name": string,"customer_phone": string,"customer_social_or_email": string | null,"destination": string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string | null,"id": string,"id_photo_path": string | null,"payment_ref": string | null,"pickup_at": string,"receipt_photo_path": string | null,"reservation_fee": number,"return_at": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_notes"?: string | null,"base_rent_total": number,"business_id": string,"cancelled_reason"?: string | null,"code": string,"created_at"?: string,"customer_name": string,"customer_phone": string,"customer_social_or_email"?: string | null,"destination"?: string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"payment_ref"?: string | null,"pickup_at": string,"receipt_photo_path"?: string | null,"reservation_fee"?: number,"return_at": string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
+                  }
+                  Update: {
+                    "admin_notes"?: string | null,"base_rent_total"?: number,"business_id"?: string,"cancelled_reason"?: string | null,"code"?: string,"created_at"?: string,"customer_name"?: string,"customer_phone"?: string,"customer_social_or_email"?: string | null,"destination"?: string | null,"drive_option"?: Database["public"]['Enums']["drive_option"],"grand_total"?: number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"payment_ref"?: string | null,"pickup_at"?: string,"receipt_photo_path"?: string | null,"reservation_fee"?: number,"return_at"?: string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days"?: number,"trip_scope"?: Database["public"]['Enums']["trip_scope"],"vehicle_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_business_id_vehicle_id_fkey"
+      columns: ["business_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicles"
+      referencedColumns: ["business_id","id"]
+    }
+                  ]
+                },"branches": {
+                  Row: {
+                    "address": string | null,"business_id": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"business_id": string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "address"?: string | null,"business_id"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "branches_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"businesses": {
+                  Row: {
+                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"base_city": string | null,"brand_button_color": string | null,"brand_color": string | null,"cancel_hours": number | null,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"created_at": string,"gcash_name": string | null,"gcash_number": string | null,"gcash_qr_url": string | null,"hold_hours": number,"id": string,"logo_url": string | null,"maya_name": string | null,"maya_number": string | null,"messenger_url": string | null,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"messenger_url"?: string | null,"name": string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug": string
+                  }
+                  Update: {
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"messenger_url"?: string | null,"name"?: string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"date_blocks": {
+                  Row: {
+                    "business_id": string,"created_at": string,"end_at": string,"id": string,"notes": string | null,"reason": string,"start_at": string,"vehicle_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"end_at": string,"id"?: string,"notes"?: string | null,"reason": string,"start_at": string,"vehicle_id": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"end_at"?: string,"id"?: string,"notes"?: string | null,"reason"?: string,"start_at"?: string,"vehicle_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "date_blocks_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "date_blocks_business_id_vehicle_id_fkey"
+      columns: ["business_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicles"
+      referencedColumns: ["business_id","id"]
+    }
+                  ]
+                },"invoices": {
+                  Row: {
+                    "amount": number,"business_id": string,"description": string,"external_ref": string | null,"id": string,"issued_at": string,"paid_at": string | null,"payment_method": string | null,"status": Database["public"]['Enums']["invoice_status"],"subscription_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"business_id": string,"description": string,"external_ref"?: string | null,"id"?: string,"issued_at"?: string,"paid_at"?: string | null,"payment_method"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"subscription_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"business_id"?: string,"description"?: string,"external_ref"?: string | null,"id"?: string,"issued_at"?: string,"paid_at"?: string | null,"payment_method"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"subscription_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_subscription_id_fkey"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "subscriptions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"memberships": {
+                  Row: {
+                    "business_id": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  Update: {
+                    "business_id"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "memberships_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount": number,"booking_id": string,"created_at": string,"id": string,"method": Database["public"]['Enums']["payment_method"],"recorded_by": string | null,"reference": string | null,"type": Database["public"]['Enums']["payment_type"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"booking_id": string,"created_at"?: string,"id"?: string,"method": Database["public"]['Enums']["payment_method"],"recorded_by"?: string | null,"reference"?: string | null,"type": Database["public"]['Enums']["payment_type"]
+                  }
+                  Update: {
+                    "amount"?: number,"booking_id"?: string,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"recorded_by"?: string | null,"reference"?: string | null,"type"?: Database["public"]['Enums']["payment_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"plans": {
+                  Row: {
+                    "extra_vehicle_price_annual": number | null,"extra_vehicle_price_monthly": number | null,"features": NonNullable<Json>,"id": string,"max_admin_users": number | null,"name": string,"price_annual": number,"price_monthly": number,"vehicle_limit": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "extra_vehicle_price_annual"?: number | null,"extra_vehicle_price_monthly"?: number | null,"features"?: NonNullable<Json>,"id": string,"max_admin_users"?: number | null,"name": string,"price_annual": number,"price_monthly": number,"vehicle_limit"?: number | null
+                  }
+                  Update: {
+                    "extra_vehicle_price_annual"?: number | null,"extra_vehicle_price_monthly"?: number | null,"features"?: NonNullable<Json>,"id"?: string,"max_admin_users"?: number | null,"name"?: string,"price_annual"?: number,"price_monthly"?: number,"vehicle_limit"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"subscriptions": {
+                  Row: {
+                    "billing_cycle": Database["public"]['Enums']["billing_cycle"],"business_id": string,"current_period_end": string | null,"current_period_start": string | null,"extra_vehicles": number,"grace_ends_at": string | null,"id": string,"is_founding": boolean,"locked_price_monthly": number | null,"pending_plan_id": string | null,"plan_id": string,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_cycle"?: Database["public"]['Enums']["billing_cycle"],"business_id": string,"current_period_end"?: string | null,"current_period_start"?: string | null,"extra_vehicles"?: number,"grace_ends_at"?: string | null,"id"?: string,"is_founding"?: boolean,"locked_price_monthly"?: number | null,"pending_plan_id"?: string | null,"plan_id": string,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null
+                  }
+                  Update: {
+                    "billing_cycle"?: Database["public"]['Enums']["billing_cycle"],"business_id"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"extra_vehicles"?: number,"grace_ends_at"?: string | null,"id"?: string,"is_founding"?: boolean,"locked_price_monthly"?: number | null,"pending_plan_id"?: string | null,"plan_id"?: string,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscriptions_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: true
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_pending_plan_id_fkey"
+      columns: ["pending_plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vehicles": {
+                  Row: {
+                    "archived_at": string | null,"branch_id": string | null,"business_id": string,"category": string,"created_at": string,"features_notes": string | null,"fuel_type": string,"id": string,"name_model": string,"out_of_town_surcharge": number,"photo_paths": (string)[],"plate_number": string | null,"sample_picture": string | null,"seats": number,"security_deposit": number,"self_drive_rate": number | null,"status": Database["public"]['Enums']["vehicle_status"],"transmission": string,"with_driver_rate": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"branch_id"?: string | null,"business_id": string,"category": string,"created_at"?: string,"features_notes"?: string | null,"fuel_type": string,"id"?: string,"name_model": string,"out_of_town_surcharge"?: number,"photo_paths"?: (string)[],"plate_number"?: string | null,"sample_picture"?: string | null,"seats": number,"security_deposit"?: number,"self_drive_rate"?: number | null,"status"?: Database["public"]['Enums']["vehicle_status"],"transmission": string,"with_driver_rate"?: number | null
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"branch_id"?: string | null,"business_id"?: string,"category"?: string,"created_at"?: string,"features_notes"?: string | null,"fuel_type"?: string,"id"?: string,"name_model"?: string,"out_of_town_surcharge"?: number,"photo_paths"?: (string)[],"plate_number"?: string | null,"sample_picture"?: string | null,"seats"?: number,"security_deposit"?: number,"self_drive_rate"?: number | null,"status"?: Database["public"]['Enums']["vehicle_status"],"transmission"?: string,"with_driver_rate"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vehicles_business_id_branch_id_fkey"
+      columns: ["business_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["business_id","id"]
+    },{
+      foreignKeyName: "vehicles_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            "billing_cycle": "monthly"|"annual","booking_status": "held"|"payment_submitted"|"confirmed"|"active"|"completed"|"cancelled"|"expired","cancel_rule": "non_refundable"|"refundable_before","drive_option": "self_drive"|"with_driver","invoice_status": "unpaid"|"paid"|"void","member_role": "owner"|"admin","payment_method": "gcash"|"maya"|"bank"|"cash"|"gateway","payment_type": "reservation_fee"|"balance"|"deposit"|"deposit_refund"|"refund","reservation_fee_type": "fixed"|"percent","subscription_status": "trial"|"active"|"past_due"|"locked"|"cancelled","trip_scope": "in_town"|"out_of_town","vehicle_status": "available"|"maintenance"|"hidden"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "billing_cycle": ["monthly", "annual"],"booking_status": ["held", "payment_submitted", "confirmed", "active", "completed", "cancelled", "expired"],"cancel_rule": ["non_refundable", "refundable_before"],"drive_option": ["self_drive", "with_driver"],"invoice_status": ["unpaid", "paid", "void"],"member_role": ["owner", "admin"],"payment_method": ["gcash", "maya", "bank", "cash", "gateway"],"payment_type": ["reservation_fee", "balance", "deposit", "deposit_refund", "refund"],"reservation_fee_type": ["fixed", "percent"],"subscription_status": ["trial", "active", "past_due", "locked", "cancelled"],"trip_scope": ["in_town", "out_of_town"],"vehicle_status": ["available", "maintenance", "hidden"]
+          }
+        }
+} as const
