@@ -86,7 +86,16 @@ export async function savePayments(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function saveRules(_: FormState, form: FormData): Promise<FormState> {
-  const typed = typedIn(form, ["fee_type", "fixed_fee", "percent_fee", "hold_hours", "cancel_rule", "cancel_hours"]);
+  const typed = typedIn(form, [
+    "fee_type",
+    "fixed_fee",
+    "percent_fee",
+    "hold_hours",
+    "cancel_rule",
+    "cancel_hours",
+    "deposit",
+    "usual_deposit",
+  ]);
   const input = rulesSchema.safeParse(typed);
   if (!input.success) return { typed, errors: fieldErrors(input.error) };
 
@@ -97,6 +106,7 @@ export async function saveRules(_: FormState, form: FormData): Promise<FormState
     hold_hours: data.hold_hours,
     cancel_rule: data.cancel_rule,
     cancel_hours: data.cancel_hours,
+    usual_deposit: data.usual_deposit,
   });
   if (refused) return { typed, problem: cantChange };
   return error ? { typed, problem: explain(error) } : { savedAt: Date.now() };

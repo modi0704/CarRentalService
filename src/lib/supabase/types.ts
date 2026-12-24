@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "bookings": {
                   Row: {
-                    "admin_notes": string | null,"base_rent_total": number,"business_id": string,"cancelled_reason": string | null,"code": string,"created_at": string,"customer_name": string,"customer_phone": string,"customer_social_or_email": string | null,"destination": string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string | null,"id": string,"id_photo_path": string | null,"payment_ref": string | null,"pickup_at": string,"receipt_photo_path": string | null,"reservation_fee": number,"return_at": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
+                    "admin_notes": string | null,"base_rent_total": number,"business_id": string,"cancelled_at": string | null,"cancelled_by": string | null,"cancelled_reason": string | null,"code": string,"created_at": string,"customer_name": string,"customer_phone": string,"customer_social_or_email": string | null,"deposit_kept": number,"deposit_kept_reason": string | null,"deposit_returned_at": string | null,"destination": string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string | null,"id": string,"id_photo_path": string | null,"paid_with": Database["public"]['Enums']["payment_method"] | null,"payment_ref": string | null,"pickup_at": string,"receipt_checked_at": string | null,"receipt_photo_path": string | null,"receipt_sent_at": string | null,"refund_due": number,"refund_until": string | null,"renter_key": string,"reservation_fee": number,"return_at": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_notes"?: string | null,"base_rent_total": number,"business_id": string,"cancelled_reason"?: string | null,"code": string,"created_at"?: string,"customer_name": string,"customer_phone": string,"customer_social_or_email"?: string | null,"destination"?: string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"payment_ref"?: string | null,"pickup_at": string,"receipt_photo_path"?: string | null,"reservation_fee"?: number,"return_at": string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
+                    "admin_notes"?: string | null,"base_rent_total": number,"business_id": string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"cancelled_reason"?: string | null,"code": string,"created_at"?: string,"customer_name": string,"customer_phone": string,"customer_social_or_email"?: string | null,"deposit_kept"?: number,"deposit_kept_reason"?: string | null,"deposit_returned_at"?: string | null,"destination"?: string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"paid_with"?: Database["public"]['Enums']["payment_method"] | null,"payment_ref"?: string | null,"pickup_at": string,"receipt_checked_at"?: string | null,"receipt_photo_path"?: string | null,"receipt_sent_at"?: string | null,"refund_due"?: number,"refund_until"?: string | null,"renter_key"?: string,"reservation_fee"?: number,"return_at": string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
                   }
                   Update: {
-                    "admin_notes"?: string | null,"base_rent_total"?: number,"business_id"?: string,"cancelled_reason"?: string | null,"code"?: string,"created_at"?: string,"customer_name"?: string,"customer_phone"?: string,"customer_social_or_email"?: string | null,"destination"?: string | null,"drive_option"?: Database["public"]['Enums']["drive_option"],"grand_total"?: number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"payment_ref"?: string | null,"pickup_at"?: string,"receipt_photo_path"?: string | null,"reservation_fee"?: number,"return_at"?: string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days"?: number,"trip_scope"?: Database["public"]['Enums']["trip_scope"],"vehicle_id"?: string
+                    "admin_notes"?: string | null,"base_rent_total"?: number,"business_id"?: string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"cancelled_reason"?: string | null,"code"?: string,"created_at"?: string,"customer_name"?: string,"customer_phone"?: string,"customer_social_or_email"?: string | null,"deposit_kept"?: number,"deposit_kept_reason"?: string | null,"deposit_returned_at"?: string | null,"destination"?: string | null,"drive_option"?: Database["public"]['Enums']["drive_option"],"grand_total"?: number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"paid_with"?: Database["public"]['Enums']["payment_method"] | null,"payment_ref"?: string | null,"pickup_at"?: string,"receipt_checked_at"?: string | null,"receipt_photo_path"?: string | null,"receipt_sent_at"?: string | null,"refund_due"?: number,"refund_until"?: string | null,"renter_key"?: string,"reservation_fee"?: number,"return_at"?: string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days"?: number,"trip_scope"?: Database["public"]['Enums']["trip_scope"],"vehicle_id"?: string
                   }
                   Relationships: [
                     {
@@ -53,14 +53,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"base_city": string | null,"brand_button_color": string | null,"brand_color": string | null,"cancel_hours": number | null,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"created_at": string,"gcash_name": string | null,"gcash_number": string | null,"gcash_qr_url": string | null,"hold_hours": number,"id": string,"logo_url": string | null,"maya_name": string | null,"maya_number": string | null,"maya_qr_url": string | null,"messenger_url": string | null,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"slug": string
+                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"base_city": string | null,"brand_button_color": string | null,"brand_color": string | null,"cancel_hours": number | null,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"created_at": string,"gcash_name": string | null,"gcash_number": string | null,"gcash_qr_url": string | null,"hold_hours": number,"id": string,"logo_url": string | null,"maya_name": string | null,"maya_number": string | null,"maya_qr_url": string | null,"messenger_url": string | null,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"slug": string,"usual_deposit": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"maya_qr_url"?: string | null,"messenger_url"?: string | null,"name": string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug": string
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"maya_qr_url"?: string | null,"messenger_url"?: string | null,"name": string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug": string,"usual_deposit"?: number | null
                   }
                   Update: {
-                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"maya_qr_url"?: string | null,"messenger_url"?: string | null,"name"?: string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug"?: string
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"base_city"?: string | null,"brand_button_color"?: string | null,"brand_color"?: string | null,"cancel_hours"?: number | null,"cancel_rule"?: Database["public"]['Enums']["cancel_rule"],"created_at"?: string,"gcash_name"?: string | null,"gcash_number"?: string | null,"gcash_qr_url"?: string | null,"hold_hours"?: number,"id"?: string,"logo_url"?: string | null,"maya_name"?: string | null,"maya_number"?: string | null,"maya_qr_url"?: string | null,"messenger_url"?: string | null,"name"?: string,"reservation_fee_type"?: Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value"?: number,"slug"?: string,"usual_deposit"?: number | null
                   }
                   Relationships: [
                     
@@ -225,14 +225,14 @@ isOneToOne: false
                   ]
                 },"vehicles": {
                   Row: {
-                    "archived_at": string | null,"branch_id": string | null,"business_id": string,"category": string,"created_at": string,"features_notes": string | null,"fuel_type": string,"id": string,"name_model": string,"out_of_town_surcharge": number,"photo_paths": (string)[],"plate_number": string | null,"sample_picture": string | null,"seats": number,"security_deposit": number,"self_drive_rate": number | null,"status": Database["public"]['Enums']["vehicle_status"],"transmission": string,"with_driver_rate": number | null
+                    "archived_at": string | null,"branch_id": string | null,"business_id": string,"category": string,"created_at": string,"features_notes": string | null,"fuel_type": string,"id": string,"name_model": string,"out_of_town_surcharge": number,"photo_paths": (string)[],"plate_number": string | null,"sample_picture": string | null,"seats": number,"security_deposit": number | null,"self_drive_rate": number | null,"status": Database["public"]['Enums']["vehicle_status"],"transmission": string,"with_driver_rate": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"branch_id"?: string | null,"business_id": string,"category": string,"created_at"?: string,"features_notes"?: string | null,"fuel_type": string,"id"?: string,"name_model": string,"out_of_town_surcharge"?: number,"photo_paths"?: (string)[],"plate_number"?: string | null,"sample_picture"?: string | null,"seats": number,"security_deposit"?: number,"self_drive_rate"?: number | null,"status"?: Database["public"]['Enums']["vehicle_status"],"transmission": string,"with_driver_rate"?: number | null
+                    "archived_at"?: string | null,"branch_id"?: string | null,"business_id": string,"category": string,"created_at"?: string,"features_notes"?: string | null,"fuel_type": string,"id"?: string,"name_model": string,"out_of_town_surcharge"?: number,"photo_paths"?: (string)[],"plate_number"?: string | null,"sample_picture"?: string | null,"seats": number,"security_deposit"?: number | null,"self_drive_rate"?: number | null,"status"?: Database["public"]['Enums']["vehicle_status"],"transmission": string,"with_driver_rate"?: number | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"branch_id"?: string | null,"business_id"?: string,"category"?: string,"created_at"?: string,"features_notes"?: string | null,"fuel_type"?: string,"id"?: string,"name_model"?: string,"out_of_town_surcharge"?: number,"photo_paths"?: (string)[],"plate_number"?: string | null,"sample_picture"?: string | null,"seats"?: number,"security_deposit"?: number,"self_drive_rate"?: number | null,"status"?: Database["public"]['Enums']["vehicle_status"],"transmission"?: string,"with_driver_rate"?: number | null
+                    "archived_at"?: string | null,"branch_id"?: string | null,"business_id"?: string,"category"?: string,"created_at"?: string,"features_notes"?: string | null,"fuel_type"?: string,"id"?: string,"name_model"?: string,"out_of_town_surcharge"?: number,"photo_paths"?: (string)[],"plate_number"?: string | null,"sample_picture"?: string | null,"seats"?: number,"security_deposit"?: number | null,"self_drive_rate"?: number | null,"status"?: Database["public"]['Enums']["vehicle_status"],"transmission"?: string,"with_driver_rate"?: number | null
                   }
                   Relationships: [
                     {
@@ -261,19 +261,31 @@ isOneToOne: false
 "add_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
                            },
+"cancel_booking":
+{ Args: { "booking": string,"give_back_fee": boolean,"why": string }; Returns: undefined
+                           },
+"cancel_my_booking":
+{ Args: { "key": string }; Returns: undefined
+                           },
+"check_fee":
+{ Args: { "arrived": boolean,"booking": string,"how"?: Database["public"]['Enums']["payment_method"],"why"?: string }; Returns: undefined
+                           },
 "create_shop":
 { Args: { "shop_city": string,"shop_name": string,"shop_slug": string }; Returns: string
                            },
-"find_booking":
-{ Args: { "booking_code": string,"renter_phone": string,"shop_slug": string }; Returns: {
-              "base_rent_total": number,"category": string,"code": string,"destination": string,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string,"name_model": string,"photo_paths": (string)[],"pickup_at": string,"reservation_fee": number,"return_at": string,"sample_picture": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"]
-            }[]
+"finish_receipt":
+{ Args: { "key": string }; Returns: undefined
                            },
 "invite_admin":
 { Args: { "invite_email": string }; Returns: undefined
                            },
 "make_main_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
+                           },
+"my_booking":
+{ Args: { "key": string,"shop_slug": string }; Returns: {
+              "base_rent_total": number,"cancelled_by": string,"cancelled_reason": string,"category": string,"code": string,"deposit_kept": number,"deposit_kept_reason": string,"deposit_returned_at": string,"destination": string,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string,"name_model": string,"pay_to": Json,"payments": Json,"photo_paths": (string)[],"pickup_at": string,"receipt_checked_at": string,"receipt_sent_at": string,"refund_due": number,"refund_until": string,"reservation_fee": number,"return_at": string,"sample_picture": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"]
+            }[]
                            },
 "my_invites":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -285,13 +297,22 @@ isOneToOne: false
               "email": string,"name": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
             }[]
                            },
+"open_booking":
+{ Args: { "booking_code": string,"renter_phone": string,"shop_slug": string }; Returns: string
+                           },
+"record_payment":
+{ Args: { "amount": number,"booking": string,"how": Database["public"]['Enums']["payment_method"],"kind": Database["public"]['Enums']["payment_type"] }; Returns: undefined
+                           },
 "remove_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
                            },
 "reserve_car":
 { Args: { "car": string,"drive": Database["public"]['Enums']["drive_option"],"going_to": string,"pickup": string,"renter_contact"?: string,"renter_name": string,"renter_phone": string,"return_time": string,"shop_slug": string,"trip": Database["public"]['Enums']["trip_scope"] }; Returns: {
-              "booking_code": string,"id_photo": string
+              "booking_code": string,"id_photo": string,"key": string
             }[]
+                           },
+"return_deposit":
+{ Args: { "booking": string,"how": Database["public"]['Enums']["payment_method"],"kept"?: number,"why"?: string }; Returns: undefined
                            },
 "shop_cars":
 { Args: { "shop_slug": string }; Returns: {
@@ -302,6 +323,15 @@ isOneToOne: false
 { Args: { "shop_slug": string }; Returns: {
               "base_city": string,"cancel_hours": number,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"hold_hours": number,"logo_url": string,"messenger_url": string,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"takes_bookings": boolean
             }[]
+                           },
+"start_receipt":
+{ Args: { "how": Database["public"]['Enums']["payment_method"],"key": string }; Returns: string
+                           },
+"undo_deposit_return":
+{ Args: { "booking": string }; Returns: undefined
+                           },
+"undo_payment":
+{ Args: { "payment": string }; Returns: undefined
                            },
 "undo_reservation":
 { Args: { "id_photo": string }; Returns: undefined

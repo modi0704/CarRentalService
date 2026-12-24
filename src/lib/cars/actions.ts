@@ -33,11 +33,15 @@ export async function saveCar(_: FormState, form: FormData): Promise<FormState> 
   const input = carSchema.safeParse(typed);
   if (!input.success) return { typed, errors: fieldErrors(input.error) };
 
+  // The deposit isn't on the form while the shop asks for none. What the car had stays.
+  const { security_deposit, ...rest } = input.data;
+  const car = form.has("security_deposit") ? { ...rest, security_deposit } : rest;
+
   const id = text(form, "id");
   let added = "";
   let failed;
   if (id) {
-    const { error, refused } = await change(id, input.data);
+    const { error, refused } = await change(id, car);
     if (refused) return { typed, problem: cantChange };
     failed = error;
   } else {
@@ -45,7 +49,7 @@ export async function saveCar(_: FormState, form: FormData): Promise<FormState> 
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("vehicles")
-      .insert({ ...input.data, business_id: shop.id, sample_picture: findModel(text(form, "sample"))?.id })
+      .insert({ ...car, business_id: shop.id, sample_picture: findModel(text(form, "sample"))?.id })
       .select("id")
       .single();
     failed = error;

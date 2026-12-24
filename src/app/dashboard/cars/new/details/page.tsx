@@ -7,6 +7,7 @@ import { Notice } from "@/components/notice";
 import { Steps } from "@/components/steps";
 import { getCar, getCarUse } from "@/lib/cars/cars";
 import { findModel } from "@/lib/cars/models";
+import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../../page-frame";
 import { CarForm, type CarValues } from "../../car-form";
 
@@ -47,7 +48,7 @@ async function Details({ searchParams }: { searchParams: Search }) {
           </section>
         )
       )}
-      <CarForm car={values} sample={model?.id} />
+      <CarForm car={values} sample={model?.id} usualDeposit={(await getShop()).usual_deposit} />
     </div>
   );
 }

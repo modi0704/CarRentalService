@@ -17,6 +17,18 @@ export const formatTime = (date: Date) => time.format(date).replace(/\s/g, " ");
 /** "Dec 27, 2026, 8:00 AM" */
 export const formatDateTime = (date: Date) => `${formatDate(date)}, ${formatTime(date)}`;
 
+/** "9 hrs 42 min". Rounded up, so it never says 0 while there is time left. */
+export function timeLeft(ms: number) {
+  const minutes = Math.max(0, Math.ceil(ms / 60_000));
+  const [days, hours, rest] = [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60), minutes % 60];
+  const parts = [
+    days && `${days} ${days === 1 ? "day" : "days"}`,
+    hours && `${hours} ${hours === 1 ? "hr" : "hrs"}`,
+    !days && rest && `${rest} min`,
+  ];
+  return parts.filter(Boolean).join(" ") || "0 min";
+}
+
 // Clock times as text, such as "2026-12-27T08:00". Easy to put in a page's address,
 // and sorting them as text also sorts them by time. The Philippines has no summer time.
 

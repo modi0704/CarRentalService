@@ -12,18 +12,23 @@ export function Choice<T extends string>({
   options,
   defaultValue,
   error,
+  hint,
+  pairs,
 }: {
   name: string;
   label: string;
   options: Record<T, string>;
   defaultValue?: string;
   error?: string;
+  hint?: string;
+  /** Two next to each other, for short words. */
+  pairs?: boolean;
 }) {
   const note = useId();
   return (
-    <fieldset data-invalid={error ? "" : undefined} aria-describedby={error ? note : undefined}>
+    <fieldset data-invalid={error ? "" : undefined} aria-describedby={error || hint ? note : undefined}>
       <legend className="mb-1.5 text-row font-semibold">{label}</legend>
-      <div className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
+      <div className={`grid gap-2 ${pairs ? "grid-cols-2" : "sm:auto-cols-fr sm:grid-flow-col"}`}>
         {(Object.entries(options) as [T, string][]).map(([key, text]) => (
           <label
             key={key}
@@ -40,7 +45,7 @@ export function Choice<T extends string>({
           </label>
         ))}
       </div>
-      <FieldNote id={note} error={error} />
+      <FieldNote id={note} error={error} hint={hint} />
     </fieldset>
   );
 }

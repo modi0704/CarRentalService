@@ -6,13 +6,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SubmitButton } from "@/components/button";
 import { CarPicture } from "@/components/car-picture";
 import { Field } from "@/components/field";
+import { useNewest } from "@/components/newest";
 import { Notice } from "@/components/notice";
 import { SmallIcon } from "@/components/small-icon";
 import { Steps } from "@/components/steps";
 import { reserveCar } from "@/lib/booking/actions";
 import { destinationSchema, renterSchema } from "@/lib/booking/schemas";
 import type { RenterCar, ShopPage } from "@/lib/booking/shop";
-import { carState, drives, payBefore, priceKey, quote, scopes, tripQuery } from "@/lib/booking/trip";
+import { carState, drives, payBefore, priceKey, quote, refundUntil, scopes, tripQuery } from "@/lib/booking/trip";
 import { formatDateTime, fromManila } from "@/lib/date";
 import { fieldErrors } from "@/lib/form";
 import { formatPeso } from "@/lib/money";
@@ -22,14 +23,14 @@ import { Lines } from "../../../lines";
 import { PriceList } from "../../../price-list";
 import { useRenter, type Renter } from "../../../renter";
 import { TripBox } from "../../../trip-box";
-import { useNewestDates, useTrip } from "../../../use-trip";
+import { useTrip } from "../../../use-trip";
 import { IdPhoto } from "./id-photo";
 
 const titles = ["Your trip", "Your details", "Check and reserve"];
 type Errors = Record<string, string>;
 
 export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; now: Date }) {
-  useNewestDates();
+  useNewest();
   const state = useTrip([car], now);
   const { trip } = state;
   const [renter, save] = useRenter();
@@ -122,6 +123,7 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
   });
 
   const cut = payBefore(trip, shop.hold_hours, now);
+  const refund = refundUntil(trip, shop, now);
   const carCard = (
     <div className="flex items-center gap-4">
       <CarPicture car={car} className="h-18 w-28 rounded-field" />
@@ -233,9 +235,9 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
                       : `You have ${shop.hold_hours} ${shop.hold_hours === 1 ? "hour" : "hours"} to pay the ${formatPeso(price.payNow)}.`}
                   </li>
                   <li>
-                    {shop.cancel_rule === "non_refundable"
-                      ? `If you cancel, the ${formatPeso(price.payNow)} isn't returned.`
-                      : `Cancel at least ${shop.cancel_hours} ${shop.cancel_hours === 1 ? "hour" : "hours"} before pickup to get the ${formatPeso(price.payNow)} back.`}
+                    {refund
+                      ? `Cancel before ${formatDateTime(refund)} to get the ${formatPeso(price.payNow)} back.`
+                      : `If you cancel, the ${formatPeso(price.payNow)} isn't returned.`}
                   </li>
                 </ul>
               </Card>

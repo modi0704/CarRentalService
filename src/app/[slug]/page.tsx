@@ -58,6 +58,8 @@ async function Shop({ params }: Pick<Props, "params">) {
   );
 }
 
+const ShopFooter = async ({ params }: Pick<Props, "params">) => <Footer slug={(await getShopPage((await params).slug)).slug} />;
+
 export default function Page({ params }: Props) {
   return (
     <main className="min-h-dvh">
@@ -73,7 +75,9 @@ export default function Page({ params }: Props) {
       >
         <Shop params={params} />
       </Suspense>
-      <Footer />
+      <Suspense fallback={<Footer />}>
+        <ShopFooter params={params} />
+      </Suspense>
     </main>
   );
 }

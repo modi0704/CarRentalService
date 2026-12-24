@@ -73,6 +73,25 @@ export function RulesForm({ shop }: { shop: Shop }) {
           />
         </div>
       </Section>
+      <Section title="Security deposit" text="Money you hold during the rental and give back when the car returns.">
+        <Choice
+          name="deposit"
+          label="Do you ask for one?"
+          options={{ no: "No deposit", yes: "Ask for a deposit" }}
+          defaultValue={typed?.deposit ?? (shop.usual_deposit === null ? "no" : "yes")}
+        />
+        <div className="hidden group-has-[[value=yes]:checked]:block">
+          <Field
+            label="Usual amount"
+            name="usual_deposit"
+            inputMode="numeric"
+            before="₱"
+            defaultValue={typed?.usual_deposit ?? shop.usual_deposit?.toLocaleString("en-PH") ?? ""}
+            hint="Used for all your cars. You can set another amount on a car."
+            error={errors?.usual_deposit}
+          />
+        </div>
+      </Section>
     </SettingsForm>
   );
 }

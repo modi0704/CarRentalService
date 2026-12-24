@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import type { RenterCar } from "@/lib/booking/shop";
 import { dailyRate, drives, readTrip, tripQuery, type Trip } from "@/lib/booking/trip";
 
@@ -17,18 +16,4 @@ export function useTrip(cars: RenterCar[], now: Date) {
     window.history.replaceState(null, "", `?${tripQuery(next)}${step ? `&step=${step}` : ""}`);
   };
   return { trip, setTrip, offered };
-}
-
-/** Gets the newest dates when someone comes back to the page after a while. */
-export function useNewestDates() {
-  const router = useRouter();
-  useEffect(() => {
-    let left = Date.now();
-    const look = () => {
-      if (document.hidden) left = Date.now();
-      else if (Date.now() - left > 30_000) router.refresh();
-    };
-    document.addEventListener("visibilitychange", look);
-    return () => document.removeEventListener("visibilitychange", look);
-  }, [router]);
 }

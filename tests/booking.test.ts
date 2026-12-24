@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
-  busyUntil, datesProblem, isFullDay, isTooSoon, parseTrip, payBefore, quote, readTrip, tripDays, tripQuery, type Trip,
+  busyUntil, datesProblem, isFullDay, isTooSoon, parseTrip, payBefore, quote, readTrip, refundUntil, tripDays, tripQuery, type Trip,
 } from "@/lib/booking/trip";
-import { bookingSchema } from "@/lib/booking/schemas";
-import { addDays, formatDateTime, fromManila, toManila } from "@/lib/date";
+import { moneyOf, type Payment } from "@/lib/booking/money";
+import { bookingSchema, findSchema } from "@/lib/booking/schemas";
+import { cancelSchema, depositSchema, paymentSchema } from "@/lib/bookings/schemas";
+import { addDays, formatDateTime, fromManila, timeLeft, toManila } from "@/lib/date";
 import { fieldErrors } from "@/lib/form";
 
 const now = new Date("2026-12-25T15:20:00Z"); // 11:20 PM in Manila
@@ -46,6 +48,22 @@ describe("dates", () => {
     expect(payBefore(trip, 12, now)).toBeNull();
     expect(payBefore(trip, 48, now)).toEqual(fromManila("2026-12-27T07:00"));
   });
+  test("until when the fee goes back", () => {
+    const rule = (cancel_hours: number) => ({ cancel_rule: "refundable_before", cancel_hours }) as const;
+    expect(refundUntil(trip, rule(24), now)).toEqual(fromManila("2026-12-26T08:00"));
+    expect(refundUntil(trip, rule(48), now)).toBeNull(); // already too late when booking
+    expect(refundUntil(trip, { cancel_rule: "non_refundable", cancel_hours: null }, now)).toBeNull();
+  });
+  test.each([
+    [9 * 60 + 41.2, "9 hrs 42 min"],
+    [60, "1 hr"],
+    [59.5, "1 hr"],
+    [12, "12 min"],
+    [0.1, "1 min"],
+    [-5, "0 min"],
+    [1440 + 61, "1 day 1 hr"],
+    [7 * 1440, "7 days"],
+  ])("%d minutes is %s", (minutes, text) => expect(timeLeft(minutes * 60_000)).toBe(text));
 });
 
 describe("the trip in the page's address", () => {
@@ -98,4 +116,43 @@ test("renter details are cleaned up, and every mistake shows at once", () => {
   expect(bookingSchema.parse(good)).toEqual({ destination: "Davao City", name: "Maria Santos", phone: "09171234567", contact: null });
   const bad = bookingSchema.safeParse({ destination: "", name: "", phone: "123", contact: "" });
   expect(Object.keys(fieldErrors(bad.error!))).toEqual(["destination", "name", "phone"]);
+});
+
+test.each(["RK-2026-4821", "rk 2026 4821", " 20264821 ", "2026-4821"])("booking number: %s", (code) =>
+  expect(findSchema.parse({ code, phone: "0917 123 4567" })).toEqual({ code: "RK-2026-4821", phone: "09171234567" }),
+);
+test("half a booking number is refused", () => {
+  for (const code of ["", "4821", "RK-2026", "RK-2026-48"])
+    expect(findSchema.safeParse({ code, phone: "09171234567" }).success).toBe(false);
+});
+
+describe("money of a booking", () => {
+  const booking = { grand_total: 3600, security_deposit: 3000, refund_due: 0 };
+  const pay = (type: Payment["type"], amount: number): Payment => ({ type, amount, method: "cash", created_at: "" });
+  test("what is paid and what is left", () => {
+    expect(moneyOf(booking, [])).toMatchObject({ paid: 0, toPay: 3600, deposit: 0, depositToPay: 3000 });
+    const paid = moneyOf(booking, [pay("reservation_fee", 500), pay("balance", 1000.1), pay("balance", 0.2), pay("deposit", 3000)]);
+    expect(paid).toMatchObject({ paid: 1500.3, toPay: 2099.7, deposit: 3000, depositToPay: 0, toRefund: 0 });
+  });
+  test("refunds don't change what was paid", () => {
+    const money = moneyOf({ ...booking, refund_due: 500 }, [pay("reservation_fee", 500), pay("refund", 200)]);
+    expect(money).toMatchObject({ paid: 500, refunded: 200, toRefund: 300 });
+  });
+});
+
+describe("the shop's forms", () => {
+  test("a kept part of the deposit needs an amount and a reason", () => {
+    const typed = { back: "all", how: "cash", kept: "", reason: "" };
+    expect(depositSchema.parse(typed)).toEqual({ back: "all", how: "cash", kept: 0, reason: undefined });
+    const part = depositSchema.safeParse({ ...typed, back: "part" });
+    expect(Object.keys(fieldErrors(part.error!))).toEqual(["kept", "reason"]);
+    expect(depositSchema.parse({ ...typed, back: "part", kept: "₱500", reason: " Scratch " })).toMatchObject({ kept: 500, reason: "Scratch" });
+  });
+  test("payments need a way and an amount", () => {
+    expect(paymentSchema.parse({ how: "gcash", amount: "3,100" })).toEqual({ how: "gcash", amount: 3100 });
+    expect(Object.keys(fieldErrors(paymentSchema.safeParse({ how: "", amount: "0" }).error!))).toEqual(["how", "amount"]);
+    expect(paymentSchema.safeParse({ how: "gateway", amount: "1" }).success).toBe(false);
+  });
+  test("cancelling needs a reason and a choice about the fee", () =>
+    expect(Object.keys(fieldErrors(cancelSchema.safeParse({ reason: "", fee: "" }).error!))).toEqual(["reason", "fee"]));
 });

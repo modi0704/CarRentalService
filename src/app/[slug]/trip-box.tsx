@@ -5,36 +5,9 @@ import type { RenterCar } from "@/lib/booking/shop";
 import { drives, scopes, type Trip } from "@/lib/booking/trip";
 import { formatDate, formatTime, fromManila } from "@/lib/date";
 import { DatePicker } from "./date-picker";
+import { Pick } from "./pick";
 
 export type TripState = { trip: Trip; setTrip: (trip: Trip) => void; offered: Trip["drive"][] };
-
-function Pick<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-1 rounded-field border border-line p-1">
-      {(Object.entries(options) as [T, string][]).map(([key, text]) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={key === value}
-          onClick={() => onChange(key)}
-          className="min-h-11 rounded-[0.5rem] text-row font-semibold text-grey hover:bg-page aria-pressed:bg-brand-soft aria-pressed:text-brand-strong"
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** When, with or without driver, and where to. Everything on the page follows it. */
 export function TripBox({

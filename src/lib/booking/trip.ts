@@ -119,6 +119,15 @@ export type Quote = NonNullable<ReturnType<typeof quote>>;
 /** The amounts a renter agreed to. If they changed since, we ask again. */
 export const priceKey = ({ total, payNow, deposit }: Quote) => [total, payNow, deposit].join("/");
 
+type CancelRule = { cancel_rule: "non_refundable" | "refundable_before"; cancel_hours: number | null };
+
+/** Cancelled by then, the fee goes back. Null when it never does, or when it's already too late for that. */
+export function refundUntil(trip: Trip, shop: CancelRule, now: Date) {
+  if (shop.cancel_rule === "non_refundable") return null;
+  const until = +fromManila(trip.pickup) - (shop.cancel_hours ?? 0) * hour;
+  return until > +now ? new Date(until) : null;
+}
+
 /** Paying must be done by then: the shop's time to pay, but at least 1 hour before pickup. */
 export function payBefore(trip: Trip, holdHours: number, now: Date) {
   const limit = +fromManila(trip.pickup) - hour;

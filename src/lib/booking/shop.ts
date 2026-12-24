@@ -7,6 +7,7 @@ import { toManila } from "../date";
 import { publicUrl, smallCopy } from "../supabase/files";
 import { publicClient } from "../supabase/public";
 import { bookingCookie } from "./cookie";
+import type { Payment } from "./money";
 
 const photosOf = (paths: string[]) =>
   paths.map((path) => ({
@@ -57,15 +58,19 @@ export async function getShopCar(slug: string, id: string) {
   return (await getShopCars(slug)).find((car) => car.id === id) ?? notFound();
 }
 
-/** The booking this phone made last at this shop. */
+export type WayToPay = {
+  method: "gcash" | "maya" | "bank";
+  bank: string | null;
+  name: string | null;
+  number: string | null;
+  qr: string | null;
+};
+
+/** The booking this phone opened last at this shop. */
 export async function getMyBooking(slug: string) {
-  const mine = bookingCookie.read((await cookies()).get(bookingCookie.name)?.value);
-  if (!mine) return null;
-  const { data, error } = await (await publicClient()).rpc("find_booking", {
-    shop_slug: slug,
-    booking_code: mine.code,
-    renter_phone: mine.phone,
-  });
+  const key = bookingCookie.read((await cookies()).get(bookingCookie.name)?.value);
+  if (!key) return null;
+  const { data, error } = await (await publicClient()).rpc("my_booking", { shop_slug: slug, key });
   if (error) throw new Error(`Could not load the booking: ${error.message}`);
   if (!data.length) return null;
   const { photo_paths, ...booking } = data[0];
@@ -73,6 +78,16 @@ export async function getMyBooking(slug: string) {
     ...booking,
     category: booking.category as Category,
     sample_picture: booking.sample_picture as string | null,
+    refund_until: booking.refund_until as string | null,
+    receipt_sent_at: booking.receipt_sent_at as string | null,
+    receipt_checked_at: booking.receipt_checked_at as string | null,
+    cancelled_by: booking.cancelled_by as "renter" | "shop" | null,
+    cancelled_reason: booking.cancelled_reason as string | null,
+    deposit_kept_reason: booking.deposit_kept_reason as string | null,
+    deposit_returned_at: booking.deposit_returned_at as string | null,
+    pay_to: (booking.pay_to as WayToPay[]).map((way) => ({ ...way, qr: way.qr && publicUrl("shop-assets", way.qr) })),
+    payments: booking.payments as Payment[],
     photos: photosOf(photo_paths),
   };
 }
+export type MyBooking = NonNullable<Awaited<ReturnType<typeof getMyBooking>>>;

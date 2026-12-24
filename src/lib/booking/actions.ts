@@ -2,15 +2,17 @@
 
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { fromManila } from "../date";
 import { cookieOptions } from "../env";
-import { fieldErrors, text, typedIn } from "../form";
+import { fieldErrors, text, typedIn, type FormState } from "../form";
 import { formatPeso } from "../money";
 import { pictureType } from "../picture-type";
 import { explain } from "../problem";
 import { publicClient } from "../supabase/public";
 import { bookingCookie } from "./cookie";
-import { bookingSchema } from "./schemas";
+import { bookingSchema, findSchema } from "./schemas";
 import { getShopCars, getShopPage } from "./shop";
 import { parseTrip, priceKey, quote } from "./trip";
 
@@ -83,10 +85,76 @@ export async function reserveCar(form: FormData): Promise<Result> {
     return { problem: "Your ID photo didn't upload, so the car isn't reserved yet. Please try again." };
   }
 
-  (await cookies()).set(bookingCookie.name, bookingCookie.write(made.booking_code, phone), {
-    ...cookieOptions,
-    path: `/${slug}`,
-    maxAge: 180 * 86_400,
-  });
+  await remember(slug, made.key);
   return { done: true };
+}
+
+/** Keeps the booking open on this phone, only on this shop's pages. */
+async function remember(slug: string, key: string) {
+  (await cookies()).set(bookingCookie.name, key, { ...cookieOptions, path: `/${slug}`, maxAge: 180 * 86_400 });
+}
+
+/** Opens a booking with its number and the mobile number it was made with. */
+export async function openBooking(_: FormState, form: FormData): Promise<FormState> {
+  const typed = typedIn(form, Object.keys(findSchema.shape));
+  const input = findSchema.safeParse(typed);
+  if (!input.success) return { typed, errors: fieldErrors(input.error) };
+
+  const slug = text(form, "slug");
+  const supabase = await publicClient();
+  const { data: key, error } = await supabase.rpc("open_booking", {
+    shop_slug: slug,
+    booking_code: input.data.code,
+    renter_phone: input.data.phone,
+  });
+  if (error?.message === "too_many_tries")
+    return { typed, problem: "Too many wrong tries. Wait an hour, or message the shop." };
+  if (error) return { typed, problem: explain(error) };
+  if (!key)
+    return { typed, problem: "We can't find this booking. Check the number, and use the mobile number you booked with." };
+  await remember(slug, key);
+  redirect(`/${slug}/booking`);
+}
+
+const myKey = async () => bookingCookie.read((await cookies()).get(bookingCookie.name)?.value) ?? "";
+const changed = "Your booking has changed. Check it above.";
+
+/** The receipt only counts once the file has really arrived. Until then the time to pay goes on. */
+export async function sendReceipt(form: FormData): Promise<Result> {
+  const how = z.enum(["gcash", "maya", "bank"]).safeParse(form.get("how"));
+  const file = form.get("receipt");
+  const photo = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array();
+  if (!how.success || pictureType(photo) !== "jpg") return { problem: "Choose a picture of your receipt." };
+
+  const key = await myKey();
+  const supabase = await publicClient();
+  const refused = (error: { message: string }): Result => {
+    if (error.message === "time_ran_out" || error.message === "already_done") {
+      refresh();
+      return { problem: changed };
+    }
+    return { problem: explain(error) };
+  };
+
+  const start = await supabase.rpc("start_receipt", { key, how: how.data });
+  if (start.error) return refused(start.error);
+  const upload = await supabase.storage.from("receipts").upload(start.data, photo, { contentType: "image/jpeg" });
+  if (upload.error) {
+    explain(upload.error);
+    return { problem: "Your receipt didn't upload. Please try again." };
+  }
+  const finish = await supabase.rpc("finish_receipt", { key });
+  if (finish.error) return refused(finish.error);
+  refresh();
+  return { done: true };
+}
+
+export async function cancelMyBooking(): Promise<FormState> {
+  const supabase = await publicClient();
+  const { error } = await supabase.rpc("cancel_my_booking", { key: await myKey() });
+  if (error?.message === "too_late")
+    return { problem: "It's past your pickup time, so you can't cancel here anymore. Please talk to the shop." };
+  if (error && error.message !== "already_done") return { problem: explain(error) };
+  refresh();
+  return {};
 }

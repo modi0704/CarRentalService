@@ -736,7 +736,8 @@ describe("the booking page", () => {
   });
 
   test("reserving holds the car, with the price from the database", async () => {
-    await changeCar("self_drive_rate = 1500, with_driver_rate = 2500, out_of_town_surcharge = 300, security_deposit = 3000");
+    await change("usual_deposit = 3000");
+    await changeCar("self_drive_rate = 1500, with_driver_rate = 2500, out_of_town_surcharge = 300");
     const booking = await reserve({ trip: "out_of_town", contact: "maria@test.local" });
     expect(booking).toMatchObject({
       status: "held", total_days: 2, base_rent_total: "3000.00", surcharge_total: "600.00", grand_total: "3600.00",
@@ -777,6 +778,7 @@ describe("the booking page", () => {
   });
 
   test("the price on the page is the price in the database", async () => {
+    await change("usual_deposit = 1");
     const rates = { self_drive_rate: 1499, with_driver_rate: 2751, out_of_town_surcharge: 333, security_deposit: 2000 };
     await changeCar(Object.entries(rates).map(([key, value]) => `${key} = ${value}`).join());
     for (const fee of [["fixed", 500], ["fixed", 90000], ["percent", 1], ["percent", 15], ["percent", 33], ["percent", 100]] as const)
@@ -896,18 +898,326 @@ describe("the booking page", () => {
   });
 
   test("a booking opens only with its number and mobile number together", async () => {
-    const { code, id } = await reserve();
-    const find = (shop: string, number: string, mobile: string) =>
-      visitor("select * from find_booking($1, $2, $3)", [shop, number, mobile]);
-    const [found] = await find("test-one", code, "09171234567");
+    const { code, id, made } = await reserve();
+    const open = async (shop: string, number: string, mobile: string) =>
+      (await visitor("select open_booking($1, $2, $3) as key", [shop, number, mobile]))[0].key;
+    const look = (shop: string, key: string) => visitor("select * from my_booking($1, $2)", [shop, key]);
+    expect(await open("test-one", code, "09171234567")).toBe(made.key);
+    const [found] = await look("test-one", made.key);
     expect(found).toMatchObject({ code, status: "held", name_model: "Toyota Vios", grand_total: "3000.00" });
-    for (const secret of ["id_photo_path", "customer_name", "admin_notes"]) expect(found).not.toHaveProperty(secret);
+    for (const secret of ["id_photo_path", "customer_name", "admin_notes", "renter_key"])
+      expect(found).not.toHaveProperty(secret);
     await makeShop(db, "test-two");
-    expect(await find("test-one", code, "09170000009")).toEqual([]);
-    expect(await find("test-one", "RK-2026-0000", "09171234567")).toEqual([]);
-    expect(await find("test-two", code, "09171234567")).toEqual([]);
+    expect(await open("test-one", code, "09170000009")).toBeNull();
+    expect(await open("test-one", "RK-2026-0000", "09171234567")).toBeNull();
+    expect(await open("test-two", code, "09171234567")).toBeNull();
+    expect(await look("test-two", made.key)).toEqual([]);
+    expect(await look("test-one", randomUUID())).toEqual([]);
     await db.query("update bookings set hold_expires_at = now() where id = $1", [id]);
-    expect(await find("test-one", code, "09171234567")).toMatchObject([{ status: "expired" }]);
+    expect(await look("test-one", made.key)).toMatchObject([{ status: "expired", pay_to: [] }]);
+  });
+
+  test("booking numbers can't be guessed: 10 wrong tries per hour", async () => {
+    const { code } = await reserve();
+    const open = (number: string, mobile = "09171234567") =>
+      visitor("select open_booking('test-one', $1, $2) as key", [number, mobile]);
+    for (let i = 0; i < 10; i++) expect(await open("RK-2026-0000")).toEqual([{ key: null }]);
+    expect(await refused(() => open(code))).toBe("too_many_tries");
+    expect(await open(code, "09170000009")).toEqual([{ key: null }]); // other numbers aren't affected
+    await db.query("update private.wrong_lookups set tried_at = tried_at - interval '1 hour'");
+    expect((await open(code))[0].key).not.toBeNull();
+  });
+
+  test("the deposit: the shop's usual amount, or the car's own, or none", async () => {
+    const shown = async () => (await cars()).find((c) => c.id === one.car).security_deposit;
+    expect(+(await shown())).toBe(0);
+    await changeCar("security_deposit = 5000");
+    expect(+(await shown())).toBe(0); // this shop doesn't ask for deposits
+    await change("usual_deposit = 3000");
+    expect(+(await shown())).toBe(5000);
+    await changeCar("security_deposit = null");
+    expect(+(await shown())).toBe(3000);
+    expect((await reserve()).security_deposit).toBe("3000.00");
+    await changeCar("security_deposit = 0", one.car2);
+    expect((await reserve({ car: one.car2, phone: "09170000002" })).security_deposit).toBe("0.00");
+    expect(await refused(() => change("usual_deposit = 0"))).toContain("usual_deposit");
+    const set = (user: string) => as(user, () => db.query("update businesses set usual_deposit = 2000")).then((r) => r.rowCount);
+    expect(await set(one.admin)).toBe(0);
+    expect(await set(one.owner)).toBe(1);
+  });
+
+  // Payments ---------------------------------------------------------------------
+
+  const row = async (id: string) => (await db.query("select * from bookings where id = $1", [id])).rows[0];
+  const pays = async (id: string) =>
+    (await db.query("select type, method, amount::float from payments where booking_id = $1 order by created_at, type", [id])).rows;
+  const mine = async (key: string) => (await visitor("select * from my_booking('test-one', $1)", [key]))[0];
+  const start = async (key: string, how = "gcash") => (await visitor("select start_receipt($1, $2) as file", [key, how]))[0].file;
+  const upload = (name: string, bucket = "receipts") =>
+    visitor("insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+  const finish = (key: string) => visitor("select finish_receipt($1)", [key]);
+  const drop = (key: string) => visitor("select cancel_my_booking($1)", [key]);
+  /** Reserves and sends a receipt. */
+  const submitted = async (more: Partial<Reserve> = {}) => {
+    const booking = await reserve(more);
+    await upload(await start(booking.made.key));
+    await finish(booking.made.key);
+    return booking;
+  };
+  const call = (sql: string, values: unknown[], user = one.admin) => as(user, () => db.query(`select ${sql}`, values));
+  const check = (id: string, arrived: boolean, how: string | null = null, user = one.admin) =>
+    call("check_fee($1, $2, $3, $4)", [id, arrived, how, arrived ? null : "It didn't arrive"], user);
+  const record = (id: string, kind: string, amount: number, user = one.admin) =>
+    call("record_payment($1, $2, 'cash', $3)", [id, kind, amount], user);
+  const giveBack = (id: string, kept = 0, why: string | null = null) =>
+    call("return_deposit($1, 'cash', $2, $3)", [id, kept, why]);
+  const confirmed = async (more: Partial<Reserve> = {}) => {
+    const booking = await submitted(more);
+    await check(booking.id, true);
+    return booking;
+  };
+  const freeCars = async () => (await cars()).filter((c) => !c.busy_from.length).length;
+
+  test("where to pay only shows with an unpaid booking", async () => {
+    const { made, id } = await reserve();
+    expect((await mine(made.key)).pay_to).toEqual([]);
+    await change("gcash_name = 'Ana Cruz', gcash_number = '09170000001', bank_name = 'BDO', bank_account_name = 'Ana Cruz', bank_account_number = '1234567890'");
+    expect((await mine(made.key)).pay_to).toEqual([
+      { method: "gcash", bank: null, name: "Ana Cruz", number: "09170000001", qr: null },
+      { method: "bank", bank: "BDO", name: "Ana Cruz", number: "1234567890", qr: null },
+    ]);
+    await status("locked"); // it couldn't confirm the payment
+    expect((await mine(made.key)).pay_to).toEqual([]);
+    await status("active");
+    await db.query("update bookings set status = 'confirmed' where id = $1", [id]);
+    expect((await mine(made.key)).pay_to).toEqual([]);
+  });
+
+  test("a receipt stops the timer, and the shop confirms", async () => {
+    const { id, made } = await reserve();
+    expect(await refused(() => finish(made.key))).toBe("no_receipt");
+    const file = await start(made.key);
+    expect(file.startsWith(`${one.business}/`)).toBe(true);
+    expect(await refused(() => finish(made.key))).toBe("no_receipt"); // the file isn't there yet
+    expect(await refused(() => upload(`${one.business}/other.jpg`))).toContain("row-level security");
+    expect(await refused(() => upload(file, "renter-ids"))).toContain("row-level security");
+    await upload(file);
+    expect(await visitor("select name from storage.objects")).toEqual([]);
+    await finish(made.key);
+    await finish(made.key); // a second tap changes nothing
+    expect(await row(id)).toMatchObject({ status: "payment_submitted", paid_with: "gcash", receipt_photo_path: file });
+    await db.query("update bookings set hold_expires_at = now() - interval '1 day' where id = $1", [id]);
+    await db.query("select private.expire_holds()");
+    expect((await row(id)).status).toBe("payment_submitted");
+    expect(await refused(() => start(made.key))).toBe("already_done");
+
+    await check(id, true);
+    expect((await row(id)).status).toBe("confirmed");
+    expect(await pays(id)).toEqual([{ type: "reservation_fee", method: "gcash", amount: 500 }]);
+    expect(await refused(() => check(id, true))).toBe("already_done");
+    expect((await mine(made.key)).payments).toMatchObject([{ type: "reservation_fee", amount: 500 }]);
+  });
+
+  test("an old upload address stops working when a new one is asked for", async () => {
+    const { made } = await reserve();
+    const first = await start(made.key);
+    const second = await start(made.key);
+    expect(await refused(() => upload(first))).toContain("row-level security");
+    await upload(second);
+    await finish(made.key);
+    expect(await refused(() => upload(second))).not.toBeNull();
+  });
+
+  test("starting to send in time is in time, but only once", async () => {
+    const { id, made } = await reserve();
+    const left = () => db.query("select hold_expires_at - now() as t from bookings where id = $1", [id]).then((r) => r.rows[0].t);
+    const hurry = () => db.query("update bookings set hold_expires_at = now() + interval '5 seconds' where id = $1", [id]);
+    await hurry();
+    await start(made.key);
+    expect(await left()).toMatchObject({ minutes: 3 });
+    await hurry();
+    await start(made.key);
+    expect(await left()).toMatchObject({ seconds: 5 });
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [id]);
+    expect(await refused(() => start(made.key))).toBe("time_ran_out");
+    expect(await refused(() => finish(made.key))).toBe("time_ran_out");
+  });
+
+  test("the timer job ends unpaid bookings and frees the car", async () => {
+    const { rows } = await db.query("select schedule, command from cron.job where jobname = 'expire-unpaid-bookings' and active");
+    expect(rows).toEqual([{ schedule: "*/5 * * * *", command: "select private.expire_holds()" }]);
+    const late = await reserve();
+    const early = await reserve({ car: one.car2, phone: "09170000002" });
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [late.id]);
+    await db.query("select private.expire_holds()");
+    expect((await row(late.id)).status).toBe("expired");
+    expect((await row(early.id)).status).toBe("held");
+    expect((await db.query("select 1 from private.vehicle_busy where booking_id = $1", [late.id])).rowCount).toBe(0);
+    expect(await refused(() => drop(late.made.key))).toBe("already_done");
+  });
+
+  test("a rejected receipt cancels the booking and frees the car", async () => {
+    const { id, made } = await submitted();
+    expect(await freeCars()).toBe(1);
+    await check(id, false);
+    expect(await row(id)).toMatchObject({ status: "cancelled", cancelled_by: "shop", cancelled_reason: "It didn't arrive", refund_due: "0.00" });
+    expect(await pays(id)).toEqual([]);
+    expect(await freeCars()).toBe(2);
+    expect(await mine(made.key)).toMatchObject({ status: "cancelled", cancelled_reason: "It didn't arrive" });
+    expect(await refused(() => check(id, true))).toBe("already_done");
+  });
+
+  test("paid another way: the shop can confirm without a receipt, also a bit late", async () => {
+    const held = await reserve();
+    expect(await refused(() => check(held.id, false))).toBe("already_done"); // nothing to reject
+    expect(await refused(() => check(held.id, true))).toBe("bad_method");
+    await check(held.id, true, "cash");
+    expect(await pays(held.id)).toEqual([{ type: "reservation_fee", method: "cash", amount: 500 }]);
+
+    const late = await reserve({ car: one.car2, phone: "09170000002" });
+    await db.query("update bookings set status = 'expired' where id = $1", [late.id]);
+    await check(late.id, true, "gcash");
+    expect((await row(late.id)).status).toBe("confirmed");
+  });
+
+  test("a late payment can't take the car from someone else", async () => {
+    const late = await reserve();
+    await db.query("update bookings set status = 'expired' where id = $1", [late.id]);
+    const other = await reserve({ phone: "09170000002" });
+    expect(await refused(() => check(late.id, true, "gcash"))).toBe("car_taken");
+    expect((await row(late.id)).status).toBe("expired");
+    // an unpaid booking whose own time ran out doesn't stand in the way
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [other.id]);
+    await check(late.id, true, "gcash");
+    expect((await row(other.id)).status).toBe("expired");
+  });
+
+  test.each([
+    ["no refund rule", "cancel_rule = 'non_refundable', cancel_hours = null", 0],
+    ["in time", "cancel_rule = 'refundable_before', cancel_hours = 24", 500],
+  ])("a renter cancels a confirmed booking: %s", async (_, rule, due) => {
+    await change(rule);
+    const { id, made } = await confirmed();
+    await drop(made.key);
+    await drop(made.key);
+    expect(await row(id)).toMatchObject({ status: "cancelled", cancelled_by: "renter", refund_due: due.toFixed(2) });
+    expect(await freeCars()).toBe(2);
+    if (!due) return expect(await refused(() => record(id, "refund", 1))).toBe("already_done");
+    expect(await refused(() => record(id, "refund", 501))).toBe("too_much");
+    await record(id, "refund", 500);
+    expect(await refused(() => record(id, "refund", 500))).toBe("already_done");
+  });
+
+  test("the refund rule of the day of booking counts, and it ends in time", async () => {
+    await change("cancel_rule = 'refundable_before', cancel_hours = 24");
+    const { id, made } = await confirmed();
+    expect((await row(id)).refund_until).toEqual(new Date("2027-01-09T08:00+08:00"));
+    await change("cancel_rule = 'non_refundable', cancel_hours = null");
+    expect((await row(id)).refund_until).not.toBeNull();
+    await db.query("update bookings set refund_until = now() - interval '1 minute' where id = $1", [id]);
+    await drop(made.key);
+    expect((await row(id)).refund_due).toBe("0.00");
+  });
+
+  test("after pickup time a renter can't cancel online", async () => {
+    const { id, made } = await confirmed();
+    await db.query("update bookings set pickup_at = now() where id = $1", [id]);
+    expect(await refused(() => drop(made.key))).toBe("too_late");
+  });
+
+  test("cancelled before the shop checked the receipt: it's still checked, then refunded", async () => {
+    await change("cancel_rule = 'refundable_before', cancel_hours = 24");
+    const first = await submitted();
+    await drop(first.made.key);
+    expect(await refused(() => record(first.id, "refund", 500))).toBe("already_done"); // check first
+    await check(first.id, true);
+    expect(await row(first.id)).toMatchObject({ status: "cancelled", cancelled_by: "renter", refund_due: "500.00" });
+    await record(first.id, "refund", 500);
+    expect((await pays(first.id)).map((p) => p.type).sort()).toEqual(["refund", "reservation_fee"]);
+
+    const second = await submitted();
+    await drop(second.made.key);
+    await check(second.id, false);
+    expect(await row(second.id)).toMatchObject({ status: "cancelled", cancelled_by: "renter", cancelled_reason: null, refund_due: "0.00" });
+  });
+
+  test("the shop cancels: the fee goes back or stays, the rest always goes back", async () => {
+    const cancel = (id: string, fee: boolean) => call("cancel_booking($1, 'The car broke down', $2)", [id, fee]);
+    const first = await confirmed();
+    await record(first.id, "balance", 1000);
+    await cancel(first.id, false);
+    expect(await row(first.id)).toMatchObject({ status: "cancelled", cancelled_by: "shop", refund_due: "1000.00" });
+    const second = await confirmed();
+    await cancel(second.id, true);
+    expect((await row(second.id)).refund_due).toBe("500.00");
+    expect(await refused(() => cancel(second.id, true))).toBe("already_done");
+    const unpaid = await reserve({ car: one.car2, phone: "09170000002" });
+    await cancel(unpaid.id, true);
+    expect((await row(unpaid.id)).refund_due).toBe("0.00");
+    const checking = await submitted({ car: one.car2, phone: "09170000003" });
+    expect(await refused(() => cancel(checking.id, true))).toBe("already_done"); // first check the receipt
+  });
+
+  test("payments never go over what is open, and mistakes can be undone", async () => {
+    const { id } = await confirmed(); // 3,000 in total, 500 paid
+    expect(await refused(() => record(id, "balance", 2501))).toBe("too_much");
+    expect(await refused(() => record(id, "balance", -5))).toBe("too_much");
+    await record(id, "balance", 1500);
+    await record(id, "balance", 1000);
+    expect(await refused(() => record(id, "balance", 1))).toBe("already_done");
+    expect(await refused(() => record(id, "deposit", 1))).toBe("already_done"); // no deposit on this booking
+    for (const kind of ["reservation_fee", "deposit_refund"]) expect(await refused(() => record(id, kind, 1))).toBe("already_done");
+    const { rows } = await db.query("select id, type, recorded_by from payments where booking_id = $1", [id]);
+    expect(rows.every((p) => p.recorded_by === one.admin)).toBe(true);
+    const undo = (type: string) => call("undo_payment($1)", [rows.find((p) => p.type === type).id]);
+    await undo("balance");
+    expect(await refused(() => undo("balance"))).toBe("not_found");
+    expect(await refused(() => undo("reservation_fee"))).toBe("already_done");
+    expect((await pays(id)).length).toBe(2);
+  });
+
+  test("the deposit: received, then returned in full or partly kept with a reason", async () => {
+    await change("usual_deposit = 3000");
+    const { id, made } = await confirmed();
+    expect(await refused(() => giveBack(id))).toBe("already_done");
+    await record(id, "deposit", 3000);
+    expect(await refused(() => record(id, "deposit", 3000))).toBe("already_done");
+    expect(await refused(() => giveBack(id, 3001, "Scratch"))).toBe("too_much");
+    expect(await refused(() => giveBack(id, 500))).toContain("reason");
+    await giveBack(id, 500, "Scratch on the rear bumper");
+    expect(await refused(() => giveBack(id))).toBe("already_done");
+    expect(await mine(made.key)).toMatchObject({ deposit_kept: "500.00", deposit_kept_reason: "Scratch on the rear bumper" });
+    expect(await pays(id)).toContainEqual({ type: "deposit_refund", method: "cash", amount: 2500 });
+
+    await call("undo_deposit_return($1)", [id]);
+    expect(await row(id)).toMatchObject({ deposit_kept: "0.00", deposit_kept_reason: null, deposit_returned_at: null });
+    await giveBack(id, 3000, "Lost the car key"); // all of it: nothing to send
+    expect((await pays(id)).filter((p) => p.type === "deposit_refund")).toEqual([]);
+    await call("undo_deposit_return($1)", [id]);
+    await giveBack(id);
+    expect(await pays(id)).toContainEqual({ type: "deposit_refund", method: "cash", amount: 3000 });
+    expect((await row(id)).deposit_kept).toBe("0.00");
+  });
+
+  test("only the shop's own team handles bookings, and not while the shop is locked", async () => {
+    const two = await makeShop(db, "test-two");
+    const { id, made } = await submitted();
+    const tries = (user: string) => [
+      () => check(id, true, null, user),
+      () => call("cancel_booking($1, 'Because', true)", [id], user),
+      () => record(id, "balance", 100, user),
+      () => call("return_deposit($1, 'cash')", [id], user),
+      () => call("undo_deposit_return($1)", [id], user),
+    ];
+    for (const go of [...tries(two.owner), ...tries(randomUUID())]) expect(await refused(go)).toBe("not_found");
+    await status("locked");
+    for (const go of tries(one.owner)) expect(await refused(go)).toBe("shop_locked");
+    expect((await mine(made.key)).status).toBe("payment_submitted"); // the renter still sees the booking
+    expect((await as(two.owner, () => db.query("select name from storage.objects"))).rows).toEqual([]);
+    expect((await as(one.admin, () => db.query("select name from storage.objects"))).rowCount).toBe(1);
+    for (const sql of ["check_fee($1, true)", "cancel_booking($1, 'Because', true)", "undo_payment($1)"])
+      expect(await refused(() => visitor(`select ${sql}`, [id]))).toContain("permission denied");
+    expect(await refused(() => visitor("select private.expire_holds()"))).toContain("permission denied");
   });
 });
 
@@ -926,6 +1236,40 @@ test("two renters reserving the same car at the same moment: only one gets it", 
       await c.query("update bookings set hold_expires_at = now() - interval '1 minute' where business_id = $1", [shop.business]);
       await c.query("update bookings set vehicle_id = $2 where business_id = $1", [shop.business, shop.car]);
       expect(reasons(await race(sql("09170000003", shop.car), sql("09170000004", shop.car)))).toEqual(["car_taken"]);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
+    }
+  }));
+
+test("the renter cancels while the shop approves: both see the same end", () =>
+  withSavedShop(async (c, shop) => {
+    const claims = JSON.stringify({ sub: shop.owner, role: "authenticated" });
+    for (let i = 0; i < 10; i++) {
+      const id = await book(c, shop, "2027-01-10 08:00+08", "2027-01-12 08:00+08", {
+        status: "payment_submitted", reservation_fee: 500, paid_with: "gcash", receipt_sent_at: "now()",
+      });
+      const { rows } = await c.query("select renter_key from bookings where id = $1", [id]);
+      const results = await race(
+        `select cancel_my_booking('${rows[0].renter_key}')`,
+        `select set_config('request.jwt.claims', '${claims}', false); select check_fee('${id}', true)`,
+      );
+      expect(reasons(results)).toEqual([]);
+      const end = await c.query(
+        "select status, (select count(*)::int from payments where booking_id = b.id) as paid from bookings b where id = $1",
+        [id],
+      );
+      expect(end.rows).toEqual([{ status: "cancelled", paid: 1 }]);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
+    }
+  }));
+
+test("two people record the same payment at the same moment: it counts once", () =>
+  withSavedShop(async (c, shop) => {
+    const as = (user: string, sql: string) =>
+      `select set_config('request.jwt.claims', '${JSON.stringify({ sub: user, role: "authenticated" })}', false); select ${sql}`;
+    for (let i = 0; i < 10; i++) {
+      const id = await book(c, shop, "2027-01-10 08:00+08", "2027-01-12 08:00+08");
+      const pay = `record_payment('${id}', 'balance', 'cash', 1500)`;
+      expect(reasons(await race(as(shop.owner, pay), as(shop.admin, pay)))).toEqual(["already_done"]);
       await c.query("delete from bookings where business_id = $1", [shop.business]);
     }
   }));

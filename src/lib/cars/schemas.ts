@@ -32,7 +32,7 @@ export const carSchema = z
     self_drive_rate: price,
     with_driver_rate: price,
     out_of_town_surcharge: optionalNumber(0, 100_000, "Enter an amount up to ₱100,000.").transform((v) => v ?? 0),
-    security_deposit: optionalNumber(0, 1_000_000, "Enter an amount up to ₱1,000,000.").transform((v) => v ?? 0),
+    security_deposit: optionalNumber(0, 1_000_000, "Enter an amount up to ₱1,000,000."),
     status: oneOf(statuses, "Choose one."),
     features_notes: optional(z.string().max(500, "Use 500 characters or fewer.")),
   })

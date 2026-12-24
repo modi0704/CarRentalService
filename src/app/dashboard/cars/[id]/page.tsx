@@ -5,6 +5,7 @@ import { CarBadge } from "@/components/car-badge";
 import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
 import { getCar } from "@/lib/cars/cars";
+import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../page-frame";
 import { Section } from "../../settings-form";
 import { ArchiveForm } from "../archive-form";
@@ -43,7 +44,7 @@ async function OneCar({ params, searchParams }: Props) {
         </div>
       )}
       <Photos car={car} />
-      <CarForm key={car.id} id={car.id} car={car} />
+      <CarForm key={car.id} id={car.id} car={car} usualDeposit={(await getShop()).usual_deposit} />
       <Section title={car.archived_at ? "This car is archived" : "Not renting this car out anymore?"}>
         <ArchiveForm car={car} />
       </Section>

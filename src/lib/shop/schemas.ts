@@ -104,7 +104,14 @@ const cancelling = z.discriminatedUnion("cancel_rule", [
     cancel_hours: wholeNumber(1, 720, "Enter 1 to 720 hours. 720 hours is 30 days."),
   }),
 ]);
-export const rulesSchema = fee.and(hold).and(cancelling);
+const deposit = z.discriminatedUnion("deposit", [
+  z.object({ deposit: z.literal("no"), usual_deposit: z.string().transform(() => null) }),
+  z.object({
+    deposit: z.literal("yes"),
+    usual_deposit: wholeNumber(1, 1_000_000, "Enter an amount from ₱1 to ₱1,000,000."),
+  }),
+]);
+export const rulesSchema = fee.and(hold).and(cancelling).and(deposit);
 
 export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.")),

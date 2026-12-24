@@ -7,6 +7,7 @@ import { Select } from "@/components/select";
 import { saveCar } from "@/lib/cars/actions";
 import type { Car } from "@/lib/cars/cars";
 import { categories, fuels, transmissions } from "@/lib/cars/models";
+import { formatPeso } from "@/lib/money";
 import { Section, SettingsForm } from "../settings-form";
 
 export type CarValues = Partial<Omit<Car, "photos" | "photo_paths">>;
@@ -18,7 +19,18 @@ const statusChoices = {
 };
 
 /** Adds a car, or changes the one with this id. */
-export function CarForm({ id, car, sample }: { id?: string; car: CarValues; sample?: string }) {
+export function CarForm({
+  id,
+  car,
+  sample,
+  usualDeposit,
+}: {
+  id?: string;
+  car: CarValues;
+  sample?: string;
+  /** From the booking rules. Null: the shop asks for no deposit. */
+  usualDeposit: number | null;
+}) {
   const [state, action] = useActionState(saveCar, {});
   const { typed, errors } = state;
   const notes = useId();
@@ -102,13 +114,16 @@ export function CarForm({ id, car, sample }: { id?: string; car: CarValues; samp
           hint="Optional. Added to the price above."
         />
       </Section>
-      <Section title="Security deposit">
-        <Field
-          label="Amount"
-          {...price("security_deposit")}
-          hint="Optional. You collect it at pickup and give it back at return."
-        />
-      </Section>
+      {usualDeposit !== null && (
+        <Section title="Security deposit">
+          <Field
+            label="Amount for this car"
+            {...price("security_deposit")}
+            defaultValue={typed?.security_deposit ?? car.security_deposit?.toLocaleString("en-PH") ?? ""}
+            hint={`Leave it empty for your usual ${formatPeso(usualDeposit)}. Enter 0 for no deposit.`}
+          />
+        </Section>
+      )}
       <Section title="More">
         <div>
           <label htmlFor={notes} className="mb-1.5 block text-row font-semibold">

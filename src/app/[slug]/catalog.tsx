@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge } from "@/components/badge";
 import { CarPicture } from "@/components/car-picture";
+import { useNewest } from "@/components/newest";
 import { SmallIcon } from "@/components/small-icon";
 import type { RenterCar, ShopPage } from "@/lib/booking/shop";
 import { busyUntil, dailyRate, quote, tripQuery } from "@/lib/booking/trip";
@@ -12,11 +13,11 @@ import { formatDate, fromManila } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
 import { CarFacts, SampleTag } from "./car-facts";
 import { TripBox } from "./trip-box";
-import { useNewestDates, useTrip } from "./use-trip";
+import { useTrip } from "./use-trip";
 
 /** The trip box and the cars. Free cars first, the cheapest on top. */
 export function Catalog({ shop, cars, now }: { shop: ShopPage; cars: RenterCar[]; now: Date }) {
-  useNewestDates();
+  useNewest();
   const state = useTrip(cars, now);
   const { trip } = state;
   const [chosen, setChosen] = useState<Category>();

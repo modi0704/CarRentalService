@@ -6,6 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/empty-state";
 import { Loading } from "@/components/loading";
 import { RowLink } from "@/components/row-link";
+import { getWaiting } from "@/lib/bookings/bookings";
 import { getCars } from "@/lib/cars/cars";
 import { formatDate } from "@/lib/date";
 import { siteUrl } from "@/lib/env";
@@ -21,12 +22,30 @@ async function Today() {
   return <>Today, {formatDate(new Date())}</>;
 }
 
+/** Receipts and refunds that wait for the shop. */
+async function Waiting() {
+  const { receipts, refunds } = await getWaiting();
+  const rows = [
+    ["receipt", "Receipts to check", receipts.length],
+    ["payment", "Refunds to send", refunds.length],
+  ] as const;
+  const open = rows.filter(([, , count]) => count);
+  if (!open.length) return null;
+  return (
+    <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
+      {open.map(([icon, title, count]) => (
+        <RowLink key={title} href="/dashboard/bookings" icon={icon} title={title} text={`${count} waiting`} />
+      ))}
+    </ul>
+  );
+}
+
 /** What's still missing before renters can book. Goes away when it's all done. */
 async function ToDo() {
-  const [shop, cars] = await Promise.all([getShop(), getCars()]);
+  const [shop, cars, { receipts, refunds }] = await Promise.all([getShop(), getCars(), getWaiting()]);
   const canPay = shop.gcash_number || shop.maya_number || shop.bank_account_number;
   if (!shop.isOwner || (cars.length && canPay && shop.messenger_url))
-    return (
+    return receipts.length || refunds.length ? null : (
       <EmptyState
         icon="home"
         title="Nothing for today"
@@ -100,6 +119,9 @@ export default function Page() {
         </Suspense>
       }
     >
+      <Suspense>
+        <Waiting />
+      </Suspense>
       <Suspense fallback={<Loading rows={2} />}>
         <ToDo />
       </Suspense>

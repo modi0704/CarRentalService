@@ -14,7 +14,7 @@ const looks = {
 
 type Look = { look?: keyof typeof looks; className?: string; children: ReactNode };
 
-const style = (look: keyof typeof looks, className = "") =>
+export const buttonStyle = (look: keyof typeof looks, className = "") =>
   `inline-flex min-h-12 items-center justify-center gap-2 rounded-field px-5 text-center font-bold transition-colors ${looks[look]} ${className}`;
 
 export function ButtonLink({
@@ -22,14 +22,14 @@ export function ButtonLink({
   className,
   ...props
 }: Look & ComponentProps<typeof Link>) {
-  return <Link {...props} className={style(look, className)} />;
+  return <Link {...props} className={buttonStyle(look, className)} />;
 }
 
 /** Submits the form around it. Keeps its width and can't be tapped twice. */
 export function SubmitButton({ look = "main", className, children }: Look) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={style(look, `relative ${className ?? ""}`)}>
+    <button type="submit" disabled={pending} className={buttonStyle(look, `relative ${className ?? ""}`)}>
       <span className={pending ? "invisible" : "contents"}>{children}</span>
       {pending && (
         <span className="absolute inset-0 grid place-items-center">

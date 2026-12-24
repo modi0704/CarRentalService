@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
+import { useNewest } from "@/components/newest";
 import { SmallIcon } from "@/components/small-icon";
 import type { RenterCar, ShopPage } from "@/lib/booking/shop";
 import { carState, quote, tripQuery } from "@/lib/booking/trip";
@@ -10,11 +11,11 @@ import { CantReserve } from "../../cant-reserve";
 import { CarFacts } from "../../car-facts";
 import { PriceList } from "../../price-list";
 import { TripBox } from "../../trip-box";
-import { useNewestDates, useTrip } from "../../use-trip";
+import { useTrip } from "../../use-trip";
 import { Gallery } from "./gallery";
 
 export function CarView({ shop, car, now }: { shop: ShopPage; car: RenterCar; now: Date }) {
-  useNewestDates();
+  useNewest();
   const state = useTrip([car], now);
   const { trip, offered } = state;
   const price = quote(car, shop, trip);

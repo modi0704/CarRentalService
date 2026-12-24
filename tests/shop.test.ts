@@ -54,7 +54,7 @@ describe("payment details", () => {
 });
 
 describe("booking rules", () => {
-  const base = { fee_type: "fixed", fixed_fee: "500", percent_fee: "20", hold_hours: "12", cancel_rule: "non_refundable", cancel_hours: "" };
+  const base = { fee_type: "fixed", fixed_fee: "500", percent_fee: "20", hold_hours: "12", cancel_rule: "non_refundable", cancel_hours: "", deposit: "no", usual_deposit: "" };
   const check = (change: Partial<typeof base>) => rulesSchema.safeParse({ ...base, ...change });
 
   test("reservation fee", () => {
@@ -68,6 +68,11 @@ describe("booking rules", () => {
     expect(check({ cancel_rule: "refundable_before" }).success).toBe(false);
     expect(check({ cancel_rule: "refundable_before", cancel_hours: "24" }).data).toMatchObject({ cancel_hours: 24 });
     expect(check({ cancel_hours: "24" }).data).toMatchObject({ cancel_hours: null });
+  });
+  test("the deposit amount is needed only when the shop asks for one", () => {
+    expect(check({ usual_deposit: "3000" }).data).toMatchObject({ usual_deposit: null });
+    expect(check({ deposit: "yes", usual_deposit: "₱3,000" }).data).toMatchObject({ usual_deposit: 3000 });
+    for (const usual_deposit of ["", "0", "abc"]) expect(check({ deposit: "yes", usual_deposit }).success).toBe(false);
   });
   test("every mistake is reported at once", () =>
     expect(check({ fixed_fee: "0", hold_hours: "0" }).error?.issues.map((i) => i.path[0]).sort()).toEqual(["fixed_fee", "hold_hours"]));
