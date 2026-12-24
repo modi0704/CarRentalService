@@ -14,7 +14,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center rounded-card border border-line bg-white px-6 py-12 text-center">
-      <span className="grid size-18 place-items-center rounded-sheet bg-blue-100">
+      <span className="grid size-18 place-items-center rounded-sheet bg-brand-soft">
         {/* eslint-disable-next-line @next/next/no-img-element -- small SVG, nothing to optimize */}
         <img src={`/icons/${icon}.svg`} alt="" width={44} height={44} />
       </span>

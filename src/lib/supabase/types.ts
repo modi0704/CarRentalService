@@ -264,6 +264,11 @@ isOneToOne: false
 "create_shop":
 { Args: { "shop_city": string,"shop_name": string,"shop_slug": string }; Returns: string
                            },
+"find_booking":
+{ Args: { "booking_code": string,"renter_phone": string,"shop_slug": string }; Returns: {
+              "base_rent_total": number,"category": string,"code": string,"destination": string,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string,"name_model": string,"photo_paths": (string)[],"pickup_at": string,"reservation_fee": number,"return_at": string,"sample_picture": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"]
+            }[]
+                           },
 "invite_admin":
 { Args: { "invite_email": string }; Returns: undefined
                            },
@@ -282,6 +287,24 @@ isOneToOne: false
                            },
 "remove_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
+                           },
+"reserve_car":
+{ Args: { "car": string,"drive": Database["public"]['Enums']["drive_option"],"going_to": string,"pickup": string,"renter_contact"?: string,"renter_name": string,"renter_phone": string,"return_time": string,"shop_slug": string,"trip": Database["public"]['Enums']["trip_scope"] }; Returns: {
+              "booking_code": string,"id_photo": string
+            }[]
+                           },
+"shop_cars":
+{ Args: { "shop_slug": string }; Returns: {
+              "busy_from": (string)[],"busy_until": (string)[],"category": string,"features_notes": string,"fuel_type": string,"id": string,"in_maintenance": boolean,"name_model": string,"out_of_town_surcharge": number,"photo_paths": (string)[],"plate_ending": string,"sample_picture": string,"seats": number,"security_deposit": number,"self_drive_rate": number,"transmission": string,"with_driver_rate": number
+            }[]
+                           },
+"shop_page":
+{ Args: { "shop_slug": string }; Returns: {
+              "base_city": string,"cancel_hours": number,"cancel_rule": Database["public"]['Enums']["cancel_rule"],"hold_hours": number,"logo_url": string,"messenger_url": string,"name": string,"reservation_fee_type": Database["public"]['Enums']["reservation_fee_type"],"reservation_fee_value": number,"takes_bookings": boolean
+            }[]
+                           },
+"undo_reservation":
+{ Args: { "id_photo": string }; Returns: undefined
                            }
           }
           Enums: {

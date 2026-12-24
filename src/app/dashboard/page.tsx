@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { ButtonLink } from "@/components/button";
+import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/empty-state";
 import { Loading } from "@/components/loading";
 import { RowLink } from "@/components/row-link";
 import { getCars } from "@/lib/cars/cars";
 import { formatDate } from "@/lib/date";
+import { siteUrl } from "@/lib/env";
 import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "./page-frame";
 
@@ -63,6 +66,26 @@ async function ToDo() {
   );
 }
 
+/** The link the shop sends to renters. */
+async function BookingPage() {
+  const { slug } = await getShop();
+  const link = `${siteUrl()}/${slug}`;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-line bg-white p-4 sm:px-5">
+      <div className="min-w-0">
+        <h2 className="font-semibold">Your booking page</h2>
+        <p className="text-row break-all text-grey">{link.replace(/^https?:\/\//, "")}</p>
+      </div>
+      <div className="-ml-3 flex items-center sm:ml-0">
+        <CopyButton text={link}>Copy link</CopyButton>
+        <ButtonLink href={`/${slug}`} target="_blank" look="text" className="min-h-11! px-3! text-row">
+          Open
+        </ButtonLink>
+      </div>
+    </section>
+  );
+}
+
 export default function Page() {
   return (
     <PageFrame
@@ -79,6 +102,9 @@ export default function Page() {
     >
       <Suspense fallback={<Loading rows={2} />}>
         <ToDo />
+      </Suspense>
+      <Suspense>
+        <BookingPage />
       </Suspense>
     </PageFrame>
   );

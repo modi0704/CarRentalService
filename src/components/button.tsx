@@ -5,9 +5,9 @@ import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 const looks = {
-  main: "bg-yellow-500 text-blue-900 hover:bg-yellow-600 active:bg-yellow-600",
+  main: "bg-button text-button-text hover:bg-button-pressed active:bg-button-pressed",
   second: "border border-field bg-white text-ink hover:bg-page",
-  text: "text-blue-700 underline-offset-4 hover:underline",
+  text: "text-brand-strong underline-offset-4 hover:underline",
   danger: "border border-red bg-white text-red hover:bg-red-100",
   final: "bg-red text-white hover:opacity-90", // only inside an "Are you sure?" box
 };

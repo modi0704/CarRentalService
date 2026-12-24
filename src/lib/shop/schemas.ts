@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optional, wholeNumber, words } from "../rules";
+import { optional, optionalMobile, wholeNumber, words } from "../rules";
 
 /** "Niño's Car Rental" becomes "ninos-car-rental". */
 export const toSlug = (name: string) =>
@@ -27,14 +27,7 @@ export function toMessengerLink(input: string) {
   return `https://m.me/${page}`;
 }
 
-/** "+63 917 123 4567" becomes "09171234567". */
-export const toMobile = (input: string) => input.replace(/[\s()-]/g, "").replace(/^(\+?63)(?=9)/, "0");
-
 const optionalWords = optional(z.string().min(2, "Too short.").max(80, "Use 80 characters or fewer."));
-const optionalMobile = z
-  .string()
-  .transform((value) => toMobile(value) || null)
-  .pipe(z.string().regex(/^09\d{9}$/, "Enter an 11-digit mobile number.").nullable());
 
 const shopName = words("Enter your shop's name.");
 const city = words("Enter your city.");

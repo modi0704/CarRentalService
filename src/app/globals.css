@@ -25,6 +25,15 @@
   --color-green: #14603a;
   --color-green-100: #ddf3e4;
 
+  /* Booking pages and shared parts use only these. A Premium shop can set its own. */
+  --color-brand: #12235a;
+  --color-brand-text: #ffffff;
+  --color-brand-strong: #1d3a8f;
+  --color-brand-soft: #e6ebf8;
+  --color-button: #ffcb2e;
+  --color-button-pressed: #f5b800;
+  --color-button-text: #12235a;
+
   --text-*: initial;
   --text-title: 1.75rem;
   --text-title--line-height: 2.125rem;
@@ -70,11 +79,14 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid var(--color-blue-700);
+    outline: 3px solid var(--color-brand-strong);
     outline-offset: 2px;
   }
   .on-blue :focus-visible {
     outline-color: var(--color-yellow-500);
+  }
+  .on-brand :focus-visible {
+    outline-color: var(--color-brand-text);
   }
   button:not(:disabled) {
     cursor: pointer;

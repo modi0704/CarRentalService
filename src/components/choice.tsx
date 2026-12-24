@@ -27,14 +27,14 @@ export function Choice<T extends string>({
         {(Object.entries(options) as [T, string][]).map(([key, text]) => (
           <label
             key={key}
-            className={`flex min-h-12 items-center gap-3 rounded-field border px-3.5 py-2 has-checked:border-blue-700 has-checked:bg-blue-100 has-checked:font-semibold ${error ? "border-red" : "border-field"}`}
+            className={`flex min-h-12 items-center gap-3 rounded-field border px-3.5 py-2 has-checked:border-brand-strong has-checked:bg-brand-soft has-checked:font-semibold ${error ? "border-red" : "border-field"}`}
           >
             <input
               type="radio"
               name={name}
               value={key}
               defaultChecked={key === defaultValue}
-              className="size-5 shrink-0 accent-blue-700"
+              className="size-5 shrink-0 accent-brand-strong"
             />
             {text}
           </label>

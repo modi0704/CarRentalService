@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Steps } from "@/components/steps";
 import { getCarUse } from "@/lib/cars/cars";
 import { PageFrame } from "../../page-frame";
-import { Steps } from "./steps";
 import { ModelPicker } from "./picker";
 
 export const metadata: Metadata = { title: "Add a car" };
@@ -15,7 +15,7 @@ async function StopWhenFull() {
 
 export default function Page() {
   return (
-    <PageFrame title="Which car is it?" below={<Steps now={1} />} back={{ href: "/dashboard/cars", label: "Cars" }}>
+    <PageFrame title="Which car is it?" below={<Steps now={1} of={2} />} back={{ href: "/dashboard/cars", label: "Cars" }}>
       <Suspense>
         <StopWhenFull />
       </Suspense>

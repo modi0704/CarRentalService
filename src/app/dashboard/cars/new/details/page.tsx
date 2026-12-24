@@ -4,11 +4,11 @@ import { Suspense } from "react";
 import { CarPicture } from "@/components/car-picture";
 import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
+import { Steps } from "@/components/steps";
 import { getCar, getCarUse } from "@/lib/cars/cars";
 import { findModel } from "@/lib/cars/models";
 import { PageFrame } from "../../../page-frame";
 import { CarForm, type CarValues } from "../../car-form";
-import { Steps } from "../steps";
 
 export const metadata: Metadata = { title: "Add a car" };
 
@@ -56,7 +56,7 @@ export default function Page({ searchParams }: PageProps<"/dashboard/cars/new/de
   return (
     <PageFrame
       title="Details and prices"
-      below={<Steps now={2} />}
+      below={<Steps now={2} of={2} />}
       back={{ href: "/dashboard/cars/new", label: "Choose another car" }}
     >
       <Suspense fallback={<Loading rows={6} />}>

@@ -68,7 +68,7 @@ export function PictureField({
             </p>
             {!disabled && (
               <div className="flex gap-5">
-                <button type="button" disabled={busy} onClick={choose} className={`${small} text-blue-700`}>
+                <button type="button" disabled={busy} onClick={choose} className={`${small} text-brand-strong`}>
                   Change
                 </button>
                 <button type="button" disabled={busy} onClick={() => send()} className={`${small} text-red`}>

@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { quote } from "@/lib/booking/trip";
 
 const url = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const db = new Client({ connectionString: url });
@@ -660,5 +661,271 @@ test("a car booked and archived at the same moment: only one of them happens", (
       expect(reasons(results)).toHaveLength(1);
       await c.query("delete from bookings where business_id = $1", [shop.business]);
       await c.query("update vehicles set archived_at = null where id = $1", [shop.car]);
+    }
+  }));
+
+// Renters, who have no account -------------------------------------------------
+
+type Reserve = {
+  shop: string; car: string; from: string; to: string; drive: string; trip: string;
+  going: string | null; name: string; phone: string; contact: string | null;
+};
+const reserveSql = "select * from reserve_car($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)";
+const reserveValues = (shop: Shop, slug: string, more: Partial<Reserve> = {}) => {
+  const r: Reserve = {
+    shop: slug, car: shop.car, from: "2027-01-10 08:00+08", to: "2027-01-12 08:00+08", drive: "self_drive",
+    trip: "in_town", going: "Davao City", name: "Maria Santos", phone: "09171234567", contact: null, ...more,
+  };
+  return [r.shop, r.car, r.from, r.to, r.drive, r.trip, r.going, r.name, r.phone, r.contact];
+};
+
+describe("the booking page", () => {
+  let one: Shop;
+  beforeEach(async () => {
+    one = await makeShop(db, "test-one");
+    await db.query("update subscriptions set trial_ends_at = now() + interval '14 days'");
+  });
+  const visitor = async (sql: string, values: unknown[] = []) => (await as(null, () => db.query(sql, values))).rows;
+  const reserve = async (more: Partial<Reserve> = {}) => {
+    const [made] = await visitor(reserveSql, reserveValues(one, "test-one", more));
+    const { rows } = await db.query("select * from bookings where code = $1", [made.booking_code]);
+    return { ...rows[0], made };
+  };
+  const cars = () => visitor("select * from shop_cars('test-one')");
+  const change = (sql: string) => db.query(`update businesses set ${sql} where id = $1`, [one.business]);
+  const changeCar = (sql: string, id = one.car) => db.query(`update vehicles set ${sql} where id = $1`, [id]);
+  const status = (value: string) =>
+    db.query("update subscriptions set status = $1 where business_id = $2", [value, one.business]);
+
+  test("shows only what renters may see", async () => {
+    await change("gcash_name = 'Ana Cruz', gcash_number = '09170000001', messenger_url = 'https://m.me/ana'");
+    await changeCar("plate_number = 'NBC 1863'");
+    const [page] = await visitor("select * from shop_page('test-one')");
+    expect(page).toMatchObject({ name: "Test shop", messenger_url: "https://m.me/ana", takes_bookings: true });
+    const shown = JSON.stringify([page, await cars()]);
+    for (const secret of ["Ana Cruz", "09170000001", "NBC", "1863", one.owner, "plate_number", "business_id"])
+      expect(shown).not.toContain(secret);
+    expect(shown).toContain('"plate_ending":"863"');
+    expect(await visitor("select * from shop_page('no-such-shop')")).toEqual([]);
+  });
+
+  test("the plate ending only shows when there are two of the same car", async () => {
+    await changeCar("plate_number = 'NBC 1863', name_model = 'Toyota Vios 2023'");
+    expect((await cars()).map((c) => c.plate_ending)).toEqual([null, null]);
+  });
+
+  test("hidden and archived cars don't show, cars in maintenance do", async () => {
+    await changeCar("status = 'hidden'");
+    await changeCar("status = 'maintenance'", one.car2);
+    expect(await cars()).toMatchObject([{ id: one.car2, in_maintenance: true }]);
+    await changeCar("archived_at = now()", one.car2);
+    expect(await cars()).toEqual([]);
+    for (const car of [one.car, one.car2]) expect(await refused(() => reserve({ car }))).toBe("car_gone");
+  });
+
+  test("busy times are joined and don't say why", async () => {
+    await book(db, one, "2027-01-10 08:00+08", "2027-01-12 08:00+08", { customer_name: "Secret Renter" });
+    await block(db, one, "2027-01-12 08:00+08", "2027-01-13 08:00+08");
+    await book(db, one, "2027-01-20 08:00+08", "2027-01-21 08:00+08");
+    await book(db, one, "2020-01-20 08:00+08", "2020-01-21 08:00+08"); // long over
+    const [car, other] = (await cars()).sort((a, b) => b.busy_from.length - a.busy_from.length);
+    expect(car.busy_from).toEqual([new Date("2027-01-10T08:00+08:00"), new Date("2027-01-20T08:00+08:00")]);
+    expect(car.busy_until).toEqual([new Date("2027-01-13T08:00+08:00"), new Date("2027-01-21T08:00+08:00")]);
+    expect(other.busy_from).toEqual([]);
+    expect(JSON.stringify(car)).not.toContain("Secret");
+  });
+
+  test("reserving holds the car, with the price from the database", async () => {
+    await changeCar("self_drive_rate = 1500, with_driver_rate = 2500, out_of_town_surcharge = 300, security_deposit = 3000");
+    const booking = await reserve({ trip: "out_of_town", contact: "maria@test.local" });
+    expect(booking).toMatchObject({
+      status: "held", total_days: 2, base_rent_total: "3000.00", surcharge_total: "600.00", grand_total: "3600.00",
+      security_deposit: "3000.00", reservation_fee: "500.00", customer_social_or_email: "maria@test.local",
+    });
+    expect(booking.code).toMatch(/^RK-20\d\d-\d{4}$/);
+    expect(booking.id_photo_path).toBe(booking.made.id_photo);
+    expect(booking.id_photo_path.startsWith(`${one.business}/`)).toBe(true);
+    expect((await cars()).filter((c) => c.busy_from.length)).toHaveLength(1);
+    expect(await refused(() => reserve({ phone: "09170000009" }))).toBe("car_taken");
+    // touching times are fine
+    await reserve({ phone: "09170000009", from: "2027-01-12 08:00+08", to: "2027-01-13 08:00+08" });
+  });
+
+  test.each([
+    ["1 hour", "2027-01-10 09:00+08", 1],
+    ["exactly 24 hours", "2027-01-11 08:00+08", 1],
+    ["24 and a half hours", "2027-01-11 08:30+08", 2],
+    ["90 days", "2027-04-10 08:00+08", 90],
+  ])("%s is paid as whole days", async (_, to, days) => {
+    expect(await reserve({ to })).toMatchObject({ total_days: days, base_rent_total: `${days * 1500}.00` });
+  });
+
+  test("the driver price is used for trips with a driver, and only if the car has one", async () => {
+    expect(await refused(() => reserve({ drive: "with_driver" }))).toBe("car_gone");
+    await changeCar("with_driver_rate = 2500, self_drive_rate = null");
+    expect(await reserve({ drive: "with_driver" })).toMatchObject({ base_rent_total: "5000.00" });
+    expect(await refused(() => reserve({ phone: "09170000009", from: "2027-02-01", to: "2027-02-02" }))).toBe("car_gone");
+  });
+
+  test("the reservation fee is never more than the total", async () => {
+    await change("reservation_fee_value = 5000");
+    expect(await reserve()).toMatchObject({ reservation_fee: "3000.00" });
+    await change("reservation_fee_type = 'percent', reservation_fee_value = 15");
+    expect(await reserve({ phone: "09170000009", from: "2027-02-01", to: "2027-02-02" })).toMatchObject({
+      reservation_fee: "225.00",
+    });
+  });
+
+  test("the price on the page is the price in the database", async () => {
+    const rates = { self_drive_rate: 1499, with_driver_rate: 2751, out_of_town_surcharge: 333, security_deposit: 2000 };
+    await changeCar(Object.entries(rates).map(([key, value]) => `${key} = ${value}`).join());
+    for (const fee of [["fixed", 500], ["fixed", 90000], ["percent", 1], ["percent", 15], ["percent", 33], ["percent", 100]] as const)
+      for (const drive of ["self_drive", "with_driver"] as const)
+        for (const scope of ["in_town", "out_of_town"] as const)
+          for (const back of ["2027-01-10T08:30", "2027-01-11T08:00", "2027-01-11T08:30", "2027-01-24T20:00"]) {
+            await change(`reservation_fee_type = '${fee[0]}', reservation_fee_value = ${fee[1]}`);
+            const made = await reserve({ to: `${back}+08:00`, drive, trip: scope });
+            const shown = quote(rates, { reservation_fee_type: fee[0], reservation_fee_value: fee[1] }, {
+              pickup: "2027-01-10T08:00", back, drive, scope,
+            });
+            expect({
+              days: made.total_days, rent: +made.base_rent_total, outOfTown: +made.surcharge_total, total: +made.grand_total,
+              payNow: +made.reservation_fee, payLater: made.grand_total - made.reservation_fee, deposit: +made.security_deposit,
+            }).toEqual(shown);
+            await db.query("delete from bookings");
+          }
+  });
+
+  test("the time to pay ends 1 hour before pickup at the latest", async () => {
+    const minutes = async (pickup: string, phone: string) => {
+      const { rows } = await db.query(`select now() + interval '${pickup}' as from, now() + interval '3 days' as to`);
+      const { hold_expires_at } = await reserve({ ...rows[0], phone });
+      const { rows: left } = await db.query("select extract(epoch from $1::timestamptz - now()) / 60 as m", [hold_expires_at]);
+      await db.query("delete from bookings");
+      return Math.round(left[0].m);
+    };
+    expect(await minutes("2 days", "09170000001")).toBe(12 * 60);
+    expect(await minutes("13 hours", "09170000002")).toBe(12 * 60);
+    expect(await minutes("5 hours", "09170000003")).toBe(4 * 60);
+    expect(await minutes("2 hours 1 second", "09170000004")).toBe(60);
+  });
+
+  test("dates that make no sense are refused", async () => {
+    const { rows } = await db.query(
+      "select now() + interval '119 minutes' as soon, now() - interval '1 day' as past, now() + interval '366 days' as far, now() + interval '368 days' as farther",
+    );
+    const { soon, past, far, farther } = rows[0];
+    expect(await refused(() => reserve({ from: soon }))).toBe("too_soon");
+    expect(await refused(() => reserve({ from: past }))).toBe("too_soon");
+    expect(await refused(() => reserve({ from: far, to: farther }))).toBe("bad_dates");
+    expect(await refused(() => reserve({ to: "2027-01-10 08:00+08" }))).toBe("bad_dates");
+    expect(await refused(() => reserve({ to: "2027-04-10 09:00+08" }))).toBe("bad_dates");
+  });
+
+  test("names, numbers and places that can't be right are refused", async () => {
+    expect(await refused(() => reserve({ name: " " }))).toBe("booking_name");
+    expect(await refused(() => reserve({ phone: "12345" }))).toBe("booking_mobile");
+    expect(await refused(() => reserve({ going: "x" }))).toBe("booking_destination");
+    expect(await refused(() => reserve({ contact: "x".repeat(121) }))).toBe("booking_contact");
+  });
+
+  test("one unpaid booking per mobile number, until its time runs out", async () => {
+    const first = await reserve();
+    const again = { from: "2027-02-01", to: "2027-02-02", car: one.car2 };
+    expect(await refused(() => reserve(again))).toBe("phone_has_booking");
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [first.id]);
+    await reserve(again);
+    expect((await db.query("select status from bookings where id = $1", [first.id])).rows[0].status).toBe("expired");
+  });
+
+  test("an unpaid booking whose time ran out frees the car right away", async () => {
+    const first = await reserve();
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [first.id]);
+    expect((await cars()).every((c) => !c.busy_from.length)).toBe(true);
+    await reserve({ phone: "09170000009" });
+  });
+
+  test("locked shops take no bookings, cancelled shops are gone", async () => {
+    await status("past_due");
+    expect(await visitor("select takes_bookings from shop_page('test-one')")).toEqual([{ takes_bookings: true }]);
+    await status("locked");
+    expect(await visitor("select takes_bookings from shop_page('test-one')")).toEqual([{ takes_bookings: false }]);
+    expect(await cars()).toEqual([]);
+    expect(await refused(() => reserve())).toBe("shop_closed");
+    await status("cancelled");
+    expect(await visitor("select * from shop_page('test-one')")).toEqual([]);
+    expect(await refused(() => reserve())).toBe("shop_closed");
+  });
+
+  test("a car of another shop can't be reserved through this one", async () => {
+    const two = await makeShop(db, "test-two");
+    expect(await refused(() => reserve({ car: two.car }))).toBe("car_gone");
+  });
+
+  test("the ID photo: one file, right after reserving, and never readable for renters", async () => {
+    const { id, made } = await reserve();
+    const upload = (name: string, bucket = "renter-ids") =>
+      visitor("insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+    expect(await refused(() => upload(`${one.business}/other.jpg`))).toContain("row-level security");
+    expect(await refused(() => upload(made.id_photo, "receipts"))).toContain("row-level security");
+    await upload(made.id_photo);
+    expect(await refused(() => upload(made.id_photo))).not.toBeNull(); // can't be replaced
+    expect(await visitor("select name from storage.objects")).toEqual([]);
+    expect((await as(one.admin, () => db.query("select name from storage.objects"))).rows).toEqual([{ name: made.id_photo }]);
+    const other = await makeShop(db, "test-two");
+    expect((await as(other.owner, () => db.query("select name from storage.objects"))).rows).toEqual([]);
+    // the booking is complete now, so it can't be undone
+    await visitor("select undo_reservation($1)", [made.id_photo]);
+    expect((await db.query("select 1 from bookings where id = $1", [id])).rowCount).toBe(1);
+  });
+
+  test("without the photo the booking can be undone, but only for 10 minutes", async () => {
+    const { id, made } = await reserve();
+    const left = async () => (await db.query("select 1 from bookings where id = $1", [id])).rowCount;
+    await visitor("select undo_reservation('guess.jpg')");
+    await db.query("update bookings set created_at = now() - interval '11 minutes'");
+    await visitor("select undo_reservation($1)", [made.id_photo]);
+    expect(await left()).toBe(1);
+    expect(
+      await refused(() => visitor("insert into storage.objects (bucket_id, name) values ('renter-ids', $1)", [made.id_photo])),
+    ).toContain("row-level security");
+    await db.query("update bookings set created_at = now()");
+    await visitor("select undo_reservation($1)", [made.id_photo]);
+    expect(await left()).toBe(0);
+    expect((await cars()).every((c) => !c.busy_from.length)).toBe(true);
+  });
+
+  test("a booking opens only with its number and mobile number together", async () => {
+    const { code, id } = await reserve();
+    const find = (shop: string, number: string, mobile: string) =>
+      visitor("select * from find_booking($1, $2, $3)", [shop, number, mobile]);
+    const [found] = await find("test-one", code, "09171234567");
+    expect(found).toMatchObject({ code, status: "held", name_model: "Toyota Vios", grand_total: "3000.00" });
+    for (const secret of ["id_photo_path", "customer_name", "admin_notes"]) expect(found).not.toHaveProperty(secret);
+    await makeShop(db, "test-two");
+    expect(await find("test-one", code, "09170000009")).toEqual([]);
+    expect(await find("test-one", "RK-2026-0000", "09171234567")).toEqual([]);
+    expect(await find("test-two", code, "09171234567")).toEqual([]);
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [id]);
+    expect(await find("test-one", code, "09171234567")).toMatchObject([{ status: "expired" }]);
+  });
+});
+
+test("two renters reserving the same car at the same moment: only one gets it", () =>
+  withSavedShop(async (c, shop) => {
+    const { rows } = await c.query("select slug from businesses where id = $1", [shop.business]);
+    const sql = (mobile: string, car: string) =>
+      `select reserve_car('${rows[0].slug}', '${car}', now() + interval '1 day', now() + interval '2 days', 'self_drive',
+                          'in_town', 'Davao City', 'Renter', '${mobile}')`;
+    for (let i = 0; i < 15; i++) {
+      expect(reasons(await race(sql("09170000001", shop.car), sql("09170000002", shop.car)))).toEqual(["car_taken"]);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
+      // the same person tapping on two phones
+      expect(reasons(await race(sql("09170000001", shop.car), sql("09170000001", shop.car2)))).toEqual(["phone_has_booking"]);
+      // an old unpaid booking that both have to clear first
+      await c.query("update bookings set hold_expires_at = now() - interval '1 minute' where business_id = $1", [shop.business]);
+      await c.query("update bookings set vehicle_id = $2 where business_id = $1", [shop.business, shop.car]);
+      expect(reasons(await race(sql("09170000003", shop.car), sql("09170000004", shop.car)))).toEqual(["car_taken"]);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
     }
   }));

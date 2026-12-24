@@ -12,7 +12,8 @@ export const fuels = { gasoline: "Gasoline", diesel: "Diesel", hybrid: "Hybrid",
 export const statuses = { available: "Available", maintenance: "Maintenance", hidden: "Hidden" } as const;
 
 export type Category = keyof typeof categories;
-type Fuel = keyof typeof fuels;
+export type Transmission = keyof typeof transmissions;
+export type Fuel = keyof typeof fuels;
 
 const model = (id: string, name: string, category: Category, seats: number, fuel: Fuel) => ({
   id,

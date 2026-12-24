@@ -6,6 +6,9 @@ const looks = {
   yellow: "bg-yellow-100 text-brown",
   grey: "bg-grey-100 text-grey-700",
   white: "border border-field bg-white text-grey",
+  blue: "bg-blue-100 text-blue-700",
+  dark: "bg-blue-900 text-white",
+  red: "bg-red-100 text-red",
 };
 
 /** Always an icon, a word and a color, so nobody has to guess from the color. */

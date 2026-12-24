@@ -24,7 +24,7 @@ export function Field({ label, hint, error, before, after, type = "text", ...inp
         {label}
       </label>
       <div
-        className={`flex h-12 items-center rounded-field border bg-white outline-offset-2 has-disabled:bg-page has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-blue-700 ${
+        className={`flex h-12 items-center rounded-field border bg-white outline-offset-2 has-disabled:bg-page has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-brand-strong ${
           error ? "border-red" : "border-field"
         }`}
       >
@@ -53,7 +53,7 @@ export function Field({ label, hint, error, before, after, type = "text", ...inp
             type="button"
             onClick={() => setShown(!shown)}
             aria-label={shown ? "Hide password" : "Show password"}
-            className="h-full min-w-16 shrink-0 rounded-field px-3 text-row font-bold text-blue-700"
+            className="h-full min-w-16 shrink-0 rounded-field px-3 text-row font-bold text-brand-strong"
           >
             {shown ? "Hide" : "Show"}
           </button>

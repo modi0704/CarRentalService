@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
-import { SmallIcon } from "@/components/small-icon";
 import { inviteAdmin } from "@/lib/shop/actions";
 
 export function InviteForm({ full, max, waiting }: { full: boolean; max: number | null; waiting: string[] }) {
@@ -41,28 +40,5 @@ export function InviteForm({ full, max, waiting }: { full: boolean; max: number 
         </form>
       )}
     </section>
-  );
-}
-
-export function CopyInvite({ message }: { message: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 4000);
-    } catch {
-      window.prompt("Copy this and send it to them:", message);
-    }
-  };
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      className="flex min-h-11 items-center gap-1.5 rounded-field px-3 text-row font-bold text-blue-700 hover:bg-blue-100"
-    >
-      <SmallIcon name={copied ? "check" : "copy"} className="size-4" />
-      <span aria-live="polite">{copied ? "Copied" : "Copy invite"}</span>
-    </button>
   );
 }

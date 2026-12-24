@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AskFirst } from "@/components/ask-first";
+import { CopyButton } from "@/components/copy-button";
 import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
 import { siteUrl } from "@/lib/env";
@@ -9,7 +10,7 @@ import { getShop } from "@/lib/shop/shop";
 import { getInvites, getTeam } from "@/lib/shop/team";
 import { teamCount } from "@/lib/shop/team-count";
 import { PageFrame } from "../../page-frame";
-import { CopyInvite, InviteForm } from "./invite";
+import { InviteForm } from "./invite";
 
 export const metadata: Metadata = { title: "Team" };
 
@@ -61,7 +62,7 @@ async function Team() {
                 <p className="text-row text-grey">Invited, hasn&apos;t joined yet</p>
               </div>
               <div className="-ml-3 flex">
-                <CopyInvite message={message(invite.email)} />
+                <CopyButton text={message(invite.email)}>Copy invite</CopyButton>
                 <form action={cancelInvite}>
                   <input type="hidden" name="id" value={invite.id} />
                   <button className="min-h-11 rounded-field px-3 text-row font-bold text-red hover:bg-red-100">

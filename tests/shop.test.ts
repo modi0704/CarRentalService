@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { pictureType } from "@/lib/picture-type";
-import { createShopSchema, paymentsSchema, rulesSchema, toMessengerLink, toMobile, toSlug } from "@/lib/shop/schemas";
+import { toMobile } from "@/lib/rules";
+import { createShopSchema, paymentsSchema, rulesSchema, toMessengerLink, toSlug } from "@/lib/shop/schemas";
 import { teamCount } from "@/lib/shop/team-count";
 
 test.each([

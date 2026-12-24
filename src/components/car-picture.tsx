@@ -7,7 +7,7 @@ export function CarPicture({ car, className = "" }: { car: Pictured; className?:
   const photo = car.photos[0]?.small;
   const sample = car.sample_picture && `/cars/${car.sample_picture}.svg`;
   return (
-    <span className={`relative block shrink-0 overflow-hidden bg-blue-100 ${className}`}>
+    <span className={`relative block shrink-0 overflow-hidden bg-brand-soft ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- already small, or an SVG */}
       <img
         src={photo ?? sample ?? `/icons/${car.category}.svg`}

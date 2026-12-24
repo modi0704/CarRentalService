@@ -24,3 +24,12 @@ export const optionalNumber = (min: number, max: number, message: string) =>
     .string()
     .transform((value) => (value.trim() ? toNumber(value) : null))
     .pipe(between(min, max, message).nullable());
+
+/** "+63 917 123 4567" becomes "09171234567". */
+export const toMobile = (input: string) => input.replace(/[\s()-]/g, "").replace(/^(\+?63)(?=9)/, "0");
+const mobileNumber = z.string().regex(/^09\d{9}$/, "Enter an 11-digit mobile number.");
+export const mobile = z.string().transform(toMobile).pipe(mobileNumber);
+export const optionalMobile = z
+  .string()
+  .transform((value) => toMobile(value) || null)
+  .pipe(mobileNumber.nullable());
