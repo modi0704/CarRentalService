@@ -1,13 +1,55 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ButtonLink } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
+import { Loading } from "@/components/loading";
+import { SmallIcon } from "@/components/small-icon";
+import { getCars, getCarUse } from "@/lib/cars/cars";
+import { carCount } from "@/lib/cars/words";
 import { PageFrame } from "../page-frame";
+import { CarList } from "./list";
 
 export const metadata: Metadata = { title: "Cars" };
 
+async function Cars() {
+  const [cars, { used, limit, full }] = await Promise.all([getCars(), getCarUse()]);
+  if (!cars.length)
+    return (
+      <EmptyState icon="cars" title="No cars yet" text="Pick a model and set your price. It takes about a minute.">
+        <ButtonLink href="/dashboard/cars/new">Add your first car</ButtonLink>
+      </EmptyState>
+    );
+
+  return (
+    <>
+      <section className="flex items-center gap-4 rounded-card border border-line bg-white p-4 sm:p-5">
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <h2 className="text-card">{carCount(used, limit)}</h2>
+          {limit !== null && (
+            <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-grey-100">
+              <div
+                className="h-full rounded-full bg-blue-700"
+                style={{ width: `${Math.min(100, (used / limit) * 100)}%` }}
+              />
+            </div>
+          )}
+        </div>
+        <ButtonLink href={full ? "/dashboard/cars/limit" : "/dashboard/cars/new"} className="ml-auto">
+          <SmallIcon name="plus" className="size-4" />
+          Add car
+        </ButtonLink>
+      </section>
+      <CarList cars={cars} />
+    </>
+  );
+}
+
 export default function Page() {
   return (
-    <PageFrame title="Cars">
-      <EmptyState icon="cars" title="No cars yet" text="Your cars will show here after your shop is set up." />
+    <PageFrame title="Cars" remember>
+      <Suspense fallback={<Loading rows={4} />}>
+        <Cars />
+      </Suspense>
     </PageFrame>
   );
 }

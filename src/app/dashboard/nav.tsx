@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 const items = [
   { href: "/dashboard", icon: "home", label: "Home" },
@@ -11,9 +12,18 @@ const items = [
   { href: "/dashboard/more", icon: "more", label: "More" },
 ];
 
-/** Bottom bar on phones, side menu on PCs. */
+/** Bottom bar on phones, side menu on PCs. Shows at once, then marks the page you're on. */
 export function Nav() {
-  const path = usePathname();
+  return (
+    <Suspense fallback={<Menu path="" />}>
+      <MenuHere />
+    </Suspense>
+  );
+}
+
+const MenuHere = () => <Menu path={usePathname()} />;
+
+function Menu({ path }: { path: string }) {
   return (
     <nav
       aria-label="Main menu"

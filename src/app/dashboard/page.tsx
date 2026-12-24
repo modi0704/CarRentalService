@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Loading } from "@/components/loading";
 import { RowLink } from "@/components/row-link";
+import { getCars } from "@/lib/cars/cars";
 import { formatDate } from "@/lib/date";
 import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "./page-frame";
@@ -19,9 +20,9 @@ async function Today() {
 
 /** What's still missing before renters can book. Goes away when it's all done. */
 async function ToDo() {
-  const shop = await getShop();
+  const [shop, cars] = await Promise.all([getShop(), getCars()]);
   const canPay = shop.gcash_number || shop.maya_number || shop.bank_account_number;
-  if (!shop.isOwner || (canPay && shop.messenger_url))
+  if (!shop.isOwner || (cars.length && canPay && shop.messenger_url))
     return (
       <EmptyState
         icon="home"
@@ -33,6 +34,14 @@ async function ToDo() {
     <section className="overflow-hidden rounded-card border border-line bg-white">
       <h2 className="px-4 pt-4 pb-1 text-section sm:px-5">Finish setting up your shop</h2>
       <ul className="divide-y divide-line">
+        {!cars.length && (
+          <RowLink
+            href="/dashboard/cars/new"
+            icon="cars"
+            title="Add your first car"
+            text="Pick a model and set your price"
+          />
+        )}
         {!canPay && (
           <RowLink
             href="/dashboard/more/payments"

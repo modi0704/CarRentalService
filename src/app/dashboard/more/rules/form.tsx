@@ -5,7 +5,7 @@ import { Choice } from "@/components/choice";
 import { Field } from "@/components/field";
 import { saveRules } from "@/lib/shop/actions";
 import type { Shop } from "@/lib/shop/shop";
-import { Section, SettingsForm } from "../settings-form";
+import { Section, SettingsForm } from "../../settings-form";
 
 export function RulesForm({ shop }: { shop: Shop }) {
   const [state, action] = useActionState(saveRules, {});

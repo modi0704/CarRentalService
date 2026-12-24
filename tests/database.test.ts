@@ -15,6 +15,7 @@ async function makeShop(c: Client, slug: string): Promise<Shop> {
     await c.query("insert into auth.users (id, email) values ($1, $2)", [id, `${id}@test.local`]);
   await c.query("insert into businesses (id, name, slug) values ($1, 'Test shop', $2)", [business, slug]);
   await c.query("insert into memberships values ($1, $3, 'owner'), ($2, $3, 'admin')", [owner, admin, business]);
+  await c.query("insert into subscriptions (business_id, plan_id, trial_ends_at) values ($1, 'business', now())", [business]);
   for (const id of [car, car2])
     await c.query(
       `insert into vehicles (id, business_id, name_model, category, transmission, seats, fuel_type, self_drive_rate)
@@ -181,10 +182,7 @@ describe("each shop only sees its own data", () => {
       await block(db, shop, "2027-02-10 08:00+08", "2027-02-12 08:00+08");
       await db.query("insert into payments (booking_id, type, method, amount) values ($1, 'balance', 'cash', 100)", [id]);
       await db.query("insert into branches (business_id, name) values ($1, 'Main')", [shop.business]);
-      const { rows } = await db.query(
-        "insert into subscriptions (business_id, plan_id, trial_ends_at) values ($1, 'business', now()) returning id",
-        [shop.business],
-      );
+      const { rows } = await db.query("select id from subscriptions where business_id = $1", [shop.business]);
       await db.query(
         "insert into invoices (business_id, subscription_id, amount, description) values ($1, $2, 499, 'Starter')",
         [shop.business, rows[0].id],
@@ -456,3 +454,211 @@ test("two people joining the last place at the same moment: only one gets in", a
     await Promise.all(clients.map((c) => c.end()));
   }
 });
+
+describe("cars", () => {
+  let one: Shop;
+  let two: Shop;
+  beforeEach(async () => {
+    one = await makeShop(db, "test-one");
+    two = await makeShop(db, "test-two");
+  });
+
+  const values = "'Toyota Wigo', 'hatchback', 'manual', 5, 'gasoline', 1200";
+  const columns = "business_id, name_model, category, transmission, seats, fuel_type, self_drive_rate";
+  /** Adds cars the way the website does, all at once. */
+  const add = (user: string | null, shop: string, howMany = 1) =>
+    as(user, () =>
+      db.query(
+        `insert into vehicles (${columns}) select $1::uuid, ${values} from generate_series(1, $2::int) returning id`,
+        [shop, howMany],
+      ),
+    ).then((r) => r.rows.map((row) => row.id as string));
+  const change = (user: string, car: string, changes: string) =>
+    as(user, () => db.query(`update vehicles set ${changes} where id = $1`, [car])).then((r) => r.rowCount);
+  const plan = (id: string, extra = 0, status = "active") =>
+    db.query("update subscriptions set plan_id = $2, extra_vehicles = $3, status = $4 where business_id = $1", [
+      one.business,
+      id,
+      extra,
+      status,
+    ]);
+
+  test.each([
+    ["starter", 0, 3],
+    ["starter", 2, 5],
+    ["growth", 0, 8],
+    ["business", 0, 15],
+    ["business", 1, 16],
+  ])("%s with %i extra: %i cars, not one more", async (id, extra, limit) => {
+    await plan(id, extra);
+    expect(await refused(() => add(one.owner, one.business, limit - 1))).toBe("car_limit"); // the shop already has 2
+    await add(one.owner, one.business, limit - 2);
+    expect(await refused(() => add(one.owner, one.business))).toBe("car_limit");
+    expect(await refused(() => add(one.admin, one.business))).toBe("car_limit");
+    await add(two.owner, two.business); // another shop isn't affected
+  });
+
+  test("premium has no limit", async () => {
+    await plan("premium");
+    await add(one.owner, one.business, 60);
+  });
+
+  test("Maintenance and Hidden count, archived doesn't, and bringing a car back is checked", async () => {
+    await plan("starter");
+    const [third] = await add(one.owner, one.business);
+    await change(one.owner, one.car, "status = 'maintenance'");
+    await change(one.owner, one.car2, "status = 'hidden'");
+    expect(await refused(() => add(one.owner, one.business))).toBe("car_limit");
+
+    expect(await change(one.admin, third, "archived_at = now()")).toBe(1);
+    const [fourth] = await add(one.owner, one.business);
+    expect(await refused(() => change(one.owner, third, "archived_at = null"))).toBe("car_limit");
+    await change(one.owner, fourth, "archived_at = now()");
+    expect(await change(one.owner, third, "archived_at = null")).toBe(1);
+  });
+
+  test("a full shop can still edit its cars", async () => {
+    await plan("starter", 0);
+    await add(one.owner, one.business);
+    expect(await change(one.owner, one.car, "self_drive_rate = 1800, name_model = 'Toyota Vios 2024'")).toBe(1);
+  });
+
+  test("only the shop's own team, and only while it isn't locked", async () => {
+    expect(await change(one.admin, one.car, "seats = 4")).toBe(1);
+    expect(await change(one.owner, two.car, "seats = 4")).toBe(0);
+    expect(await refused(() => add(one.owner, two.business))).toContain("row-level security");
+    expect(await refused(() => add(randomUUID(), one.business))).toContain("row-level security");
+    expect(await refused(() => add(null, one.business))).toContain("permission denied");
+    for (const sql of [
+      `delete from vehicles where id = '${one.car}'`,
+      `update vehicles set business_id = '${two.business}' where id = '${one.car}'`,
+      "update subscriptions set extra_vehicles = 99",
+    ])
+      expect(await refused(() => as(one.owner, () => db.query(sql)))).toContain("permission denied");
+    for (const status of ["locked", "cancelled"]) {
+      await plan("business", 0, status);
+      expect(await change(one.owner, one.car, "seats = 6")).toBe(0);
+      expect(await refused(() => add(one.owner, one.business))).toContain("row-level security");
+    }
+  });
+
+  test("a full shop doesn't tell strangers that it is full", async () => {
+    await plan("starter");
+    await add(one.owner, one.business);
+    expect(await refused(() => add(two.owner, one.business))).toContain("row-level security");
+  });
+
+  test.each(["held", "payment_submitted", "confirmed", "active"])("a car with a %s booking can't be archived", async (status) => {
+    const id = await book(db, one, "2027-03-01 08:00+08", "2027-03-02 08:00+08", { status, hold_expires_at: "2027-02-01" });
+    expect(await refused(() => change(one.owner, one.car, "archived_at = now()"))).toBe("car_has_bookings");
+    await db.query("update bookings set status = 'completed' where id = $1", [id]);
+    expect(await change(one.owner, one.car, "archived_at = now()")).toBe(1);
+  });
+
+  test("an archived car can't be booked or blocked", async () => {
+    await change(one.owner, one.car, "archived_at = now()");
+    expect(await refused(() => book(db, one, "2027-03-01 08:00+08", "2027-03-02 08:00+08"))).toBe("car_archived");
+    expect(await refused(() => block(db, one, "2027-03-01 08:00+08", "2027-03-02 08:00+08"))).toBe("car_archived");
+  });
+
+  test("one plate, one car", async () => {
+    await change(one.owner, one.car, "plate_number = 'NBC 1234'");
+    expect(await refused(() => change(one.owner, one.car2, "plate_number = 'NBC1234'"))).toBe("vehicles_plate");
+    await change(two.owner, two.car, "plate_number = 'NBC 1234'"); // another shop's list is its own
+    await change(one.owner, one.car, "archived_at = now()");
+    await change(one.owner, one.car2, "plate_number = 'NBC1234'");
+    expect(await refused(() => change(one.owner, one.car, "archived_at = null"))).toBe("vehicles_plate");
+  });
+
+  test.each([
+    ["vehicles_check", "self_drive_rate = null"],
+    ["sensible_prices", "self_drive_rate = 0"],
+    ["sensible_prices", "with_driver_rate = 100001"],
+    ["car_plate", "plate_number = 'nbc 1234'"],
+    ["car_notes", "features_notes = repeat('a', 501)"],
+    ["vehicles_seats_check", "seats = 0"],
+    ["vehicles_category_check", "category = 'boat'"],
+    ["car_photos_are_own_files", "photo_paths = '{https://evil.example/a.png}'"],
+    ["car_photos_are_own_files", "photo_paths = array[null]::text[]"],
+  ])("%s refuses %s", async (rule, changes) => {
+    expect(await refused(() => change(one.owner, one.car, changes))).toBe(rule);
+  });
+
+  test("photos: add, choose the main one, remove, at most 6, only own files", async () => {
+    const photo = (n: number, shop = one) => `${shop.business}/photo-${n}.jpg`;
+    const run = (what: string, path: string, user: string | null = one.admin, car = one.car) =>
+      as(user, () => db.query(`select ${what}_car_photo($1, $2) as photos`, [car, path])).then((r) => r.rows[0]?.photos);
+    for (const n of [1, 2, 3]) await run("add", photo(n));
+    expect(await run("make_main", photo(3))).toEqual([photo(3), photo(1), photo(2)]);
+    expect(await run("make_main", photo(9))).toBeUndefined();
+    expect(await run("remove", photo(1))).toEqual([photo(3), photo(2)]);
+    expect(await refused(() => run("add", photo(1, two)))).toBe("car_photos_are_own_files");
+    expect(await run("add", photo(4), two.owner)).toBeUndefined();
+    for (const n of [4, 5, 6, 7]) await run("add", photo(n));
+    expect(await refused(() => run("add", photo(8)))).toBe("car_photo_count");
+    expect(await refused(() => run("add", photo(8), null))).toContain("permission denied");
+  });
+
+  test("photo files: only the team, only in the shop's own folder", async () => {
+    const upload = (user: string, folder: string) =>
+      as(user, () =>
+        db.query("insert into storage.objects (bucket_id, name) values ('vehicle-photos', $1)", [`${folder}/a.jpg`]),
+      );
+    await upload(one.admin, one.business);
+    expect(await refused(() => upload(one.owner, two.business))).toContain("row-level security");
+    expect(await refused(() => upload(randomUUID(), one.business))).toContain("row-level security");
+  });
+});
+
+/** Runs both at the same moment, each on its own connection, and saves the results. */
+async function race(first: string, second: string) {
+  const clients = [0, 1].map(() => new Client({ connectionString: url }));
+  await Promise.all(clients.map((c) => c.connect()));
+  try {
+    return await Promise.allSettled([first, second].map((sql, i) => clients[i].query(sql)));
+  } finally {
+    await Promise.all(clients.map((c) => c.end()));
+  }
+}
+async function withSavedShop(run: (c: Client, shop: Shop) => Promise<void>) {
+  const c = new Client({ connectionString: url });
+  await c.connect();
+  const shop = await makeShop(c, `race-${randomUUID().slice(0, 8)}`);
+  try {
+    await run(c, shop);
+  } finally {
+    await c.query("delete from businesses where id = $1", [shop.business]);
+    await c.query("delete from auth.users where id = any($1)", [[shop.owner, shop.admin]]);
+    await c.end();
+  }
+}
+const reasons = (results: PromiseSettledResult<unknown>[]) =>
+  results.flatMap((r) => (r.status === "rejected" ? [r.reason.message] : []));
+
+test("two people adding the last car at the same moment: only one gets it", () =>
+  withSavedShop(async (c, shop) => {
+    await c.query("update subscriptions set plan_id = 'starter' where business_id = $1", [shop.business]); // 2 of 3 used
+    const add = `insert into vehicles (business_id, name_model, category, transmission, seats, fuel_type, self_drive_rate)
+                 values ('${shop.business}', 'Toyota Wigo', 'hatchback', 'manual', 5, 'gasoline', 1200)`;
+    for (let i = 0; i < 10; i++) {
+      expect(reasons(await race(add, add))).toEqual(["car_limit"]);
+      await c.query("delete from vehicles where business_id = $1 and name_model = 'Toyota Wigo'", [shop.business]);
+    }
+  }));
+
+test("a car booked and archived at the same moment: only one of them happens", () =>
+  withSavedShop(async (c, shop) => {
+    for (let i = 0; i < 10; i++) {
+      const results = await race(
+        `insert into bookings (code, business_id, vehicle_id, customer_name, customer_phone, drive_option, trip_scope,
+                               pickup_at, return_at, total_days, base_rent_total, grand_total, status)
+         values ('${randomUUID()}', '${shop.business}', '${shop.car}', 'Renter', '09170000000', 'self_drive', 'in_town',
+                 '2027-05-01', '2027-05-02', 1, 1500, 1500, 'confirmed')`,
+        `update vehicles set archived_at = now() where id = '${shop.car}'`,
+      );
+      expect(["car_archived", "car_has_bookings"]).toContain(reasons(results)[0]);
+      expect(reasons(results)).toHaveLength(1);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
+      await c.query("update vehicles set archived_at = null where id = $1", [shop.car]);
+    }
+  }));

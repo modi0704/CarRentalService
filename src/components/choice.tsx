@@ -1,3 +1,6 @@
+import { useId } from "react";
+import { FieldNote } from "./field";
+
 /**
  * Two or more options to pick one from, all visible. Fields that belong to one
  * option are shown with CSS (see the booking rules form), so everything also works on a slow
@@ -8,20 +11,23 @@ export function Choice<T extends string>({
   label,
   options,
   defaultValue,
+  error,
 }: {
   name: string;
   label: string;
   options: Record<T, string>;
-  defaultValue: string;
+  defaultValue?: string;
+  error?: string;
 }) {
+  const note = useId();
   return (
-    <fieldset>
+    <fieldset data-invalid={error ? "" : undefined} aria-describedby={error ? note : undefined}>
       <legend className="mb-1.5 text-row font-semibold">{label}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
         {(Object.entries(options) as [T, string][]).map(([key, text]) => (
           <label
             key={key}
-            className="flex min-h-12 items-center gap-3 rounded-field border border-field px-3.5 py-2 has-checked:border-blue-700 has-checked:bg-blue-100 has-checked:font-semibold"
+            className={`flex min-h-12 items-center gap-3 rounded-field border px-3.5 py-2 has-checked:border-blue-700 has-checked:bg-blue-100 has-checked:font-semibold ${error ? "border-red" : "border-field"}`}
           >
             <input
               type="radio"
@@ -34,6 +40,7 @@ export function Choice<T extends string>({
           </label>
         ))}
       </div>
+      <FieldNote id={note} error={error} />
     </fieldset>
   );
 }

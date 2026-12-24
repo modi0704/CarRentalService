@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fresh } from "@/components/fresh";
 import { SmallIcon } from "@/components/small-icon";
 
 /** Blue top area with the page title. The first card overlaps it. */
@@ -6,11 +7,14 @@ export function PageFrame({
   title,
   below,
   back,
+  remember,
   children,
 }: {
   title: React.ReactNode;
   below?: React.ReactNode;
   back?: { href: string; label: string };
+  /** For lists: keeps the search and filters when you come back from an item. */
+  remember?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -27,7 +31,9 @@ export function PageFrame({
           <div className="mt-1 min-h-6 text-blue-100">{below}</div>
         </div>
       </div>
-      <div className="mx-auto -mt-14 max-w-310 space-y-4 px-4 sm:px-6 lg:px-8">{children}</div>
+      <div className="mx-auto -mt-14 max-w-310 space-y-4 px-4 sm:px-6 lg:px-8">
+        {remember ? children : <Fresh>{children}</Fresh>}
+      </div>
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { SmallIcon } from "./small-icon";
 
 type Props = Omit<ComponentProps<"input">, "size"> & {
@@ -16,7 +16,7 @@ type Props = Omit<ComponentProps<"input">, "size"> & {
 export function Field({ label, hint, error, before, after, type = "text", ...input }: Props) {
   const [shown, setShown] = useState(false);
   const isPassword = type === "password";
-  const id = `field-${input.name}`;
+  const id = useId(); // never the name: a remembered page can have the same one
 
   return (
     <div>

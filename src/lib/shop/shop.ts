@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getUser } from "../auth/user";
-import { supabaseUrl } from "../env";
+import { publicUrl } from "../supabase/files";
 import { createClient } from "../supabase/server";
 
 /** The logged-in person's shop. New owners are sent to set one up. */
@@ -13,8 +13,8 @@ export const getShop = cache(async () => {
     .from("memberships")
     .select(
       `role, shop:businesses!inner(*,
-        subscription:subscriptions!inner(status, trial_ends_at,
-          plan:plans!subscriptions_plan_id_fkey!inner(name, max_admin_users)))`,
+        subscription:subscriptions!inner(status, trial_ends_at, billing_cycle, extra_vehicles, locked_price_monthly,
+          plan:plans!subscriptions_plan_id_fkey!inner(id, name, max_admin_users, vehicle_limit)))`,
     )
     .eq("user_id", user.id)
     .limit(1)
@@ -26,5 +26,4 @@ export const getShop = cache(async () => {
 
 export type Shop = Awaited<ReturnType<typeof getShop>>;
 
-export const pictureUrl = (path: string | null) =>
-  path && `${supabaseUrl()}/storage/v1/object/public/shop-assets/${path}`;
+export const pictureUrl = (path: string | null) => path && publicUrl("shop-assets", path);

@@ -5,7 +5,7 @@ import { Field } from "@/components/field";
 import { PictureField } from "@/components/picture-field";
 import { savePayments } from "@/lib/shop/actions";
 import type { Shop } from "@/lib/shop/shop";
-import { Section, SettingsForm } from "../settings-form";
+import { Section, SettingsForm } from "../../settings-form";
 
 export function PaymentsForm({ shop, gcashQr, mayaQr }: { shop: Shop; gcashQr: string | null; mayaQr: string | null }) {
   const [state, action] = useActionState(savePayments, {});

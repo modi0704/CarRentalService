@@ -10,19 +10,21 @@ import type { FormState } from "@/lib/form";
 export function SettingsForm({
   state,
   action,
-  viewOnly,
+  viewOnly = false,
+  save = "Save",
   children,
 }: {
   state: FormState;
   action: (form: FormData) => void;
-  viewOnly: boolean;
+  viewOnly?: boolean;
+  save?: string;
   children: React.ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
 
   // On a long form the mistake can be off the screen.
   useEffect(() => {
-    if (state.errors) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    if (state.errors) form.current?.querySelector<HTMLElement>("[aria-invalid=true], [data-invalid] input")?.focus();
   }, [state]);
 
   return (
@@ -36,7 +38,7 @@ export function SettingsForm({
         {children}
       </fieldset>
       {state.problem && <Notice look="error">{state.problem}</Notice>}
-      {!viewOnly && <SubmitButton className="w-full sm:w-48">Save</SubmitButton>}
+      {!viewOnly && <SubmitButton className="w-full sm:w-48">{save}</SubmitButton>}
       <Toast at={state.savedAt}>Saved</Toast>
     </form>
   );

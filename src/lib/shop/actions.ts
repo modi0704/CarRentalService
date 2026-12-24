@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fieldErrors, text, typedIn, type FormState } from "../form";
+import { explain } from "../problem";
+import { removePictures, uploadPicture } from "../supabase/files";
 import { createClient } from "../supabase/server";
 import type { Database } from "../supabase/types";
 import {
@@ -13,7 +15,6 @@ import {
   inviteSchema,
   paymentsSchema,
   pictureKinds,
-  pictureType,
   rulesSchema,
   type PictureKind,
 } from "./schemas";
@@ -21,13 +22,7 @@ import { getShop, pictureUrl } from "./shop";
 
 // The database decides who may do what. These actions only explain a refusal.
 
-const oops = "Something went wrong on our side. Please try again.";
 const cantChange = "Only the shop owner can change this.";
-
-function log(error: { code?: string; message: string }) {
-  console.error("Shop change failed:", error.code, error.message);
-  return oops;
-}
 
 /** Errors about the shop's link. They belong under the link field. */
 function slugError(error: PostgrestError) {
@@ -50,7 +45,7 @@ export async function createShop(_: FormState, form: FormData): Promise<FormStat
   });
   if (error && error.message !== "already_has_shop") {
     const slug = slugError(error);
-    return slug ? { typed, errors: { slug } } : { typed, problem: log(error) };
+    return slug ? { typed, errors: { slug } } : { typed, problem: explain(error) };
   }
   redirect("/dashboard");
 }
@@ -75,7 +70,7 @@ export async function saveDetails(_: FormState, form: FormData): Promise<FormSta
   if (refused) return { typed, problem: cantChange };
   if (error) {
     const slug = slugError(error);
-    return slug ? { typed, errors: { slug } } : { typed, problem: log(error) };
+    return slug ? { typed, errors: { slug } } : { typed, problem: explain(error) };
   }
   return { savedAt: Date.now() };
 }
@@ -87,7 +82,7 @@ export async function savePayments(_: FormState, form: FormData): Promise<FormSt
 
   const { error, refused } = await change(input.data);
   if (refused) return { typed, problem: cantChange };
-  return error ? { typed, problem: log(error) } : { savedAt: Date.now() };
+  return error ? { typed, problem: explain(error) } : { savedAt: Date.now() };
 }
 
 export async function saveRules(_: FormState, form: FormData): Promise<FormState> {
@@ -104,7 +99,7 @@ export async function saveRules(_: FormState, form: FormData): Promise<FormState
     cancel_hours: data.cancel_hours,
   });
   if (refused) return { typed, problem: cantChange };
-  return error ? { typed, problem: log(error) } : { savedAt: Date.now() };
+  return error ? { typed, problem: explain(error) } : { savedAt: Date.now() };
 }
 
 type PictureResult = { problem: string } | { url: string | null };
@@ -115,27 +110,19 @@ export async function savePicture(whichOne: PictureKind, form: FormData): Promis
   const file = form.get("file");
   const shop = await getShop();
   if (!shop.isOwner) return { problem: cantChange };
-  const { storage } = await createClient();
-  const files = storage.from("shop-assets");
 
   let path: string | null = null;
   if (file instanceof File) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const type = pictureType(bytes);
-    if (!type) return { problem: "This file isn't a picture. Choose a JPG or PNG." };
-    path = `${shop.id}/${kind.replace("_url", "").replaceAll("_", "-")}-${crypto.randomUUID()}.${type}`;
-    const { error } = await files.upload(path, bytes, {
-      contentType: type === "jpg" ? "image/jpeg" : `image/${type}`,
-      cacheControl: "31536000", // a new picture always gets a new name
-    });
-    if (error) return { problem: log(error) };
+    const upload = await uploadPicture("shop-assets", shop.id, kind.replace("_url", "").replaceAll("_", "-"), file);
+    if ("problem" in upload) return upload;
+    path = upload.path;
   }
 
   const { error, refused } = await change({ [kind]: path });
   const failed = error || refused;
   const unused = failed ? path : shop[kind];
-  if (unused) await files.remove([unused]);
-  if (error) return { problem: log(error) };
+  if (unused) await removePictures("shop-assets", [unused]);
+  if (error) return { problem: explain(error) };
   if (refused) return { problem: cantChange };
   return { url: pictureUrl(path) };
 }
@@ -158,7 +145,7 @@ export async function inviteAdmin(_: InviteState, form: FormData): Promise<Invit
     if (email) return { typed, errors: { email } };
     if (error.message === "not_allowed") return { typed, problem: cantChange };
     if (error.message === "team_full") return { typed, problem: "Your team is full." };
-    return { typed, problem: log(error) };
+    return { typed, problem: explain(error) };
   }
   revalidatePath("/dashboard", "layout");
   return { invited: email, savedAt: Date.now() };
@@ -167,7 +154,7 @@ export async function inviteAdmin(_: InviteState, form: FormData): Promise<Invit
 export async function cancelInvite(form: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("invites").delete().eq("id", text(form, "id"));
-  if (error) throw new Error(log(error));
+  if (error) throw new Error(explain(error));
   revalidatePath("/dashboard", "layout");
 }
 
@@ -179,7 +166,7 @@ export async function removeAdmin(form: FormData) {
     .delete()
     .eq("business_id", shop.id)
     .eq("user_id", text(form, "id"));
-  if (error) throw new Error(log(error));
+  if (error) throw new Error(explain(error));
   revalidatePath("/dashboard", "layout");
 }
 
@@ -190,6 +177,6 @@ export async function acceptInvite(_: FormState, form: FormData): Promise<FormSt
     return { problem: "This invite was cancelled. Ask the shop owner for a new one." };
   if (error?.message === "team_full")
     return { problem: "This shop's team is full. Ask the shop owner to make room." };
-  if (error && error.message !== "already_has_shop") return { problem: log(error) };
+  if (error && error.message !== "already_has_shop") return { problem: explain(error) };
   redirect("/dashboard");
 }

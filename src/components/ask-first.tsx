@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { SubmitButton } from "./button";
+import { usePopUp } from "./pop-up";
 
 /** A button that asks "Are you sure?" before it sends the form. */
 export function AskFirst({
@@ -22,7 +23,7 @@ export function AskFirst({
   /** Hidden fields the action needs. */
   children: ReactNode;
 }) {
-  const box = useRef<HTMLDialogElement>(null);
+  const box = usePopUp();
   const id = useId();
   return (
     <>

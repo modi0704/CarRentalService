@@ -2,10 +2,12 @@ const sizes = {
   // Logos can be see-through, so not JPG.
   logo: { longest: 512, type: "image/webp" },
   photo: { longest: 1600, type: "image/jpeg" },
+  /** For lists, so they stay light on mobile data. */
+  small: { longest: 640, type: "image/jpeg" },
 } as const;
 
 /** Makes a picture smaller in the browser. Fails if the file isn't a picture. */
-export async function shrink(file: File, kind: keyof typeof sizes) {
+export async function shrink(file: Blob, kind: keyof typeof sizes) {
   const { longest, type } = sizes[kind];
   const picture = await createImageBitmap(file);
   const scale = Math.min(1, longest / Math.max(picture.width, picture.height));

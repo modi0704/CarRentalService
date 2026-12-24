@@ -258,11 +258,17 @@ isOneToOne: false
             "accept_invite":
 { Args: { "invite": string }; Returns: undefined
                            },
+"add_car_photo":
+{ Args: { "car": string,"photo": string }; Returns: (string)[][]
+                           },
 "create_shop":
 { Args: { "shop_city": string,"shop_name": string,"shop_slug": string }; Returns: string
                            },
 "invite_admin":
 { Args: { "invite_email": string }; Returns: undefined
+                           },
+"make_main_car_photo":
+{ Args: { "car": string,"photo": string }; Returns: (string)[][]
                            },
 "my_invites":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -273,6 +279,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"name": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
             }[]
+                           },
+"remove_car_photo":
+{ Args: { "car": string,"photo": string }; Returns: (string)[][]
                            }
           }
           Enums: {
