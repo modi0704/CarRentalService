@@ -5,10 +5,11 @@ import { CarPicture } from "@/components/car-picture";
 import { Loading } from "@/components/loading";
 import { Newest } from "@/components/newest";
 import { Notice } from "@/components/notice";
-import { methodName } from "@/lib/booking/money";
+import { methodName, paymentNames as names } from "@/lib/booking/money";
 import { drives, scopes } from "@/lib/booking/trip";
 import { getBooking, type Booking } from "@/lib/bookings/bookings";
-import { formatDateTime } from "@/lib/date";
+import { formatDate, formatDateTime } from "@/lib/date";
+import { idPhotosKept } from "@/lib/keep";
 import { formatPeso } from "@/lib/money";
 import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../page-frame";
@@ -181,14 +182,6 @@ function NextStep({ booking, canChange }: { booking: Booking; canChange: boolean
   );
 }
 
-const names = {
-  reservation_fee: "Reservation fee",
-  balance: "Payment",
-  refund: "Refund sent",
-  deposit: "Deposit received",
-  deposit_refund: "Deposit returned",
-};
-
 /** One record: what, how and when. */
 function Records({
   of,
@@ -354,6 +347,11 @@ async function OneBooking({ params }: Props) {
                 </p>
                 <PrivatePhoto booking={id} kind="id" alt="ID photo" className="max-h-56" />
               </div>
+            )}
+            {booking.id_photo_deleted_at && (
+              <p className="text-row text-grey">
+                The ID photo was deleted on {formatDate(new Date(booking.id_photo_deleted_at))}. {idPhotosKept}
+              </p>
             )}
           </Card>
           <Card title="Trip">

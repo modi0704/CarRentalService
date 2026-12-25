@@ -10,7 +10,9 @@ import { fieldErrors, text, typedIn, type FormState } from "../form";
 import { formatPeso } from "../money";
 import { pictureType } from "../picture-type";
 import { explain } from "../problem";
+import { adminClient } from "../supabase/admin";
 import { publicClient } from "../supabase/public";
+import { scrambledConnection } from "../visitor";
 import { bookingCookie } from "./cookie";
 import { bookingSchema, findSchema } from "./schemas";
 import { getShopCars, getShopPage } from "./shop";
@@ -22,6 +24,8 @@ type Result = {
   problem?: string;
   /** This car can't be reserved anymore, so other cars are offered. */
   gone?: boolean;
+  /** Only the shop can still help, so its Messenger is offered. */
+  ask?: boolean;
 };
 
 const reasons: Record<string, Result> = {
@@ -33,6 +37,11 @@ const reasons: Record<string, Result> = {
   phone_has_booking: {
     errors: { phone: "This number already has a booking waiting for payment. You can only have one at a time." },
   },
+  too_many_unpaid: {
+    ask: true,
+    problem: "There are already 3 unpaid bookings from your internet connection. Pay one first, or message the shop.",
+  },
+  too_many_today: { ask: true, problem: "Too many bookings in one day. Try again tomorrow, or message the shop." },
 };
 
 /** The database checks everything again. This only prepares the data and explains a refusal. */
@@ -58,8 +67,8 @@ export async function reserveCar(form: FormData): Promise<Result> {
     return { problem: `The price changed. The total is now ${formatPeso(price.total)}. Check it, then reserve again.` };
   }
 
-  const supabase = await publicClient();
-  const { data, error } = await supabase.rpc("reserve_car", {
+  // With our own key, so nobody can go around the limits by making up a connection.
+  const { data, error } = await adminClient().rpc("reserve_car", {
     shop_slug: slug,
     car: id,
     pickup: fromManila(trip.pickup).toISOString(),
@@ -70,6 +79,7 @@ export async function reserveCar(form: FormData): Promise<Result> {
     renter_name: name,
     renter_phone: phone,
     renter_contact: contact ?? undefined,
+    connection: await scrambledConnection(),
   });
   if (error) {
     refresh(); // shows the newest dates and prices
@@ -77,6 +87,7 @@ export async function reserveCar(form: FormData): Promise<Result> {
   }
 
   const [made] = data;
+  const supabase = await publicClient();
   const upload = await supabase.storage.from("renter-ids").upload(made.id_photo, photo, { contentType: "image/jpeg" });
   if (upload.error) {
     const undo = await supabase.rpc("undo_reservation", { id_photo: made.id_photo });

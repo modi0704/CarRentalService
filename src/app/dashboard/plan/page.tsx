@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
 import { Loading } from "@/components/loading";
+import { MessageRentaKo } from "@/components/message-rentako";
 import { Notice } from "@/components/notice";
 import { PlanBadge } from "@/components/plan-badge";
 import { cancelPayment, changePlanLater, continuePayment } from "@/lib/billing/actions";
@@ -70,6 +71,7 @@ async function Current() {
           {news.text}
         </Notice>
       )}
+      {subscription.lock_reason && <MessageRentaKo className="w-full sm:w-auto" />}
       {status === "active" && next_period_paid && (
         <Notice look="good">
           {changes ? `${next.plan.name} plan${withExtra(next.extra)}, ${cost(next)}` : `Your next ${per[next.cycle]}`} is

@@ -21,6 +21,7 @@ import { formatPeso } from "@/lib/money";
 import { toMobile } from "@/lib/rules";
 import { CantReserve } from "../../../cant-reserve";
 import { Lines } from "../../../lines";
+import { MessageLink } from "../../../message-link";
 import { PriceList } from "../../../price-list";
 import { useRenter, type Renter } from "../../../renter";
 import { TripBox } from "../../../trip-box";
@@ -37,6 +38,7 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
   const [renter, save] = useRenter();
   const [errors, setErrors] = useState<Errors>({});
   const [problem, setProblem] = useState<string>();
+  const [ask, setAsk] = useState(false);
   const top = useRef<HTMLHeadingElement>(null);
 
   // The step is in the page's address, so the phone's Back button goes one step back.
@@ -88,6 +90,7 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
 
   const next = async () => {
     setProblem(undefined);
+    setAsk(false);
     if (step < 3) {
       const found = mistakes[step as 1 | 2]();
       if (Object.keys(found).length) return showErrors(found);
@@ -107,6 +110,7 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
       return new Promise<void>(() => {}); // keeps the button busy until then
     }
     setProblem(result.problem);
+    setAsk("ask" in result && !!result.ask);
     if ("errors" in result && result.errors) {
       go(result.errors.destination ? 1 : 2);
       showErrors(result.errors);
@@ -247,7 +251,25 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
           </>
         )}
         {problem && free && <Notice look="error">{problem}</Notice>}
+        {ask && shop.messenger_url && (
+          <MessageLink href={shop.messenger_url} className="w-full">
+            Message the shop
+          </MessageLink>
+        )}
         {free && <SubmitButton className="w-full">{step === 3 ? "Reserve this car" : "Next"}</SubmitButton>}
+        {free && step === 3 && (
+          <p className="px-1 text-row text-grey">
+            By reserving you agree that {shop.name} uses your details and ID photo for this booking. See the{" "}
+            <Link href="/privacy#renters" target="_blank" className="underline underline-offset-4">
+              Privacy Policy
+            </Link>{" "}
+            and{" "}
+            <Link href="/terms#renters" target="_blank" className="underline underline-offset-4">
+              Terms
+            </Link>
+            .
+          </p>
+        )}
       </form>
     </>
   );

@@ -12,7 +12,7 @@ export const planLooks: Record<
   active: { look: "green", icon: "check", text: "Active" },
   past_due: { look: "yellow", icon: "warning", text: "Payment due" },
   locked: { look: "red", icon: "cancel", text: "Locked" },
-  cancelled: { look: "grey", icon: "cancel", text: "Cancelled" },
+  cancelled: { look: "grey", icon: "cancel", text: "Closed" },
 };
 
 export function PlanBadge({ status, children }: { status: PlanStatus; children?: string }) {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LegalLinks } from "@/components/legal-links";
 import { getShopPage } from "@/lib/booking/shop";
 
 type Props = { params: Promise<{ slug: string }>; myBooking?: boolean };
@@ -17,6 +18,7 @@ async function Inside({ params, myBooking }: Props) {
         </Link>
       )}
       {!own_look && <p>Powered by RentaKo</p>}
+      <LegalLinks renters className="flex justify-center" />
     </>
   );
 }

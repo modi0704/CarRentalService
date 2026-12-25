@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { wholeNumber } from "../rules";
+import { optional, wholeNumber } from "../rules";
+import { detailsSchema } from "../shop/schemas";
 
 /** How a shop can pay RentaKo outside PayMongo. */
 export const byHand = { gcash: "GCash", maya: "Maya", bank: "Bank", cash: "Cash" };
@@ -16,6 +17,12 @@ export const foundingSchema = z.object({
 export const lockSchema = z.object({
   shop,
   reason: z.string().trim().min(3, "Enter a short reason.").max(200, "Use 200 characters or fewer."),
+});
+export const contactSchema = z.object({
+  messenger: detailsSchema.shape.messenger,
+  email: optional(z.email("Enter a valid email address.").max(254, "Enter a valid email address.")),
+  company: optional(z.string().min(2, "Too short.").max(120, "Use 120 characters or fewer.")),
+  address: optional(z.string().min(5, "Enter the whole address.").max(200, "Use 200 characters or fewer.")),
 });
 const money = {
   shop,

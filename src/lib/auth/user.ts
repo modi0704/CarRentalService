@@ -8,8 +8,14 @@ export const getUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/login");
-  const { sub, email = "", user_metadata } = data.claims;
-  return { id: sub, email, name: String(user_metadata?.full_name ?? "") };
+  const { sub, email = "", user_metadata, aal } = data.claims;
+  return {
+    id: sub,
+    email,
+    name: String(user_metadata?.full_name ?? ""),
+    /** This login gave the password and the code from the phone. */
+    gaveCode: aal === "aal2",
+  };
 });
 
 /** The RentaKo owner, who looks after all shops. The database checks it again for everything they do. */

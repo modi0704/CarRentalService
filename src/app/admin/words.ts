@@ -1,5 +1,6 @@
 import type { AdminShop } from "@/lib/admin/admin";
 import { formatDate } from "@/lib/date";
+import { deletedOn } from "@/lib/keep";
 
 const date = (text: string | null) => formatDate(new Date(text!));
 
@@ -15,7 +16,7 @@ export function nextDate(shop: AdminShop) {
     case "locked":
       return shop.lock_reason ? "Locked by RentaKo" : shop.current_period_end ? "Stopped paying" : "Never paid";
     case "cancelled":
-      return "Cancelled";
+      return `Will be deleted on ${formatDate(deletedOn(shop.closed_at!))}`;
   }
 }
 

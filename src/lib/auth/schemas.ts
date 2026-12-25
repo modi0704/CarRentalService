@@ -20,3 +20,9 @@ export const signUpSchema = z.object({
 export const logInSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
 export const emailSchema = z.object({ email });
 export const newPasswordSchema = z.object({ password: newPassword });
+export const codeSchema = z.object({
+  code: z
+    .string()
+    .transform((typed) => typed.replace(/\s/g, ""))
+    .pipe(z.string().regex(/^\d{6}$/, "Enter the 6 numbers from the app.")),
+});

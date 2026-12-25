@@ -69,15 +69,18 @@ export async function refused(run: () => Promise<unknown>) {
   return error?.constraint ?? error?.message ?? null;
 }
 
-export async function as<T>(user: string | null, run: () => Promise<T>) {
-  await db.query("select set_config('request.jwt.claims', $1, true)", [
-    JSON.stringify(user ? { sub: user, role: "authenticated" } : { role: "anon" }),
-  ]);
-  await db.query(`set local role ${user ? "authenticated" : "anon"}`);
+async function withRole<T>(role: string, claims: Record<string, string>, run: () => Promise<T>) {
+  await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role, ...claims })]);
+  await db.query(`set local role ${role}`);
   const result = await run(); // if this is refused, "refused" also puts the role back
   await db.query("reset role");
   return result;
 }
+/** Null is a visitor without an account. "aal2" means this login also gave the code from a phone. */
+export const as = <T>(user: string | null, run: () => Promise<T>, aal = "aal2") =>
+  user ? withRole("authenticated", { sub: user, aal }, run) : withRole("anon", {}, run);
+/** Our own server, with the secret key. */
+export const asServer = <T>(run: () => Promise<T>) => withRole("service_role", {}, run);
 export const count = async (table: string) => Number((await db.query(`select count(*) from ${table}`)).rows[0].count);
 
 beforeAll(() => db.connect());

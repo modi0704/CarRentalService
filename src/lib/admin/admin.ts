@@ -1,5 +1,5 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import { getUser, isSuperAdmin } from "../auth/user";
@@ -29,6 +29,7 @@ export type AdminShop = CanBeEmpty<
   | "trial_ends_at"
   | "current_period_end"
   | "grace_ends_at"
+  | "closed_at"
   | "locked_plan_id"
   | "locked_price_monthly"
 >;
@@ -37,10 +38,11 @@ export type Bill = CanBeEmpty<
   "paid_at" | "payment_method" | "external_ref" | "checkout_id"
 >;
 
-/** Everyone else sees "Page not found". */
+/** Everyone else sees "Page not found". The admin has to give the code from their phone first. */
 export const requireAdmin = cache(async () => {
   const user = await getUser();
   if (!(await isSuperAdmin())) notFound();
+  if (!user.gaveCode) redirect("/login/code");
   return user;
 });
 

@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { beforeEach, describe, expect, test } from "vitest";
 import { quote } from "@/lib/booking/trip";
-import { as, block, book, count, db, makeShop, race, reasons, refused, url, withSavedShop, type Shop } from "./database-tools";
+import { as, asServer, block, book, count, db, makeShop, race, reasons, refused, url, withSavedShop, type Shop } from "./database-tools";
+
+/** A closed ("cancelled") shop always has the date it was closed. */
+const statusAt = (value: string) =>
+  `status = ${value}::text::subscription_status, closed_at = case when ${value}::text = 'cancelled' then now() end`;
 
 describe("no double-booking", () => {
   let shop: Shop;
@@ -211,7 +215,7 @@ describe("shop sign-up, settings and team", () => {
     as(user, () => db.query("select * from my_invites()")).then((r) => r.rows as { id: string; shop_name: string }[]);
   const accept = (user: string, id: string) => as(user, () => db.query("select accept_invite($1)", [id]));
   const setPlan = (shop: string, plan: string, status = "active") =>
-    db.query("update subscriptions set plan_id = $2, status = $3 where business_id = $1", [shop, plan, status]);
+    db.query(`update subscriptions set plan_id = $2, ${statusAt("$3")} where business_id = $1`, [shop, plan, status]);
 
   let owner: string;
   let shop: string;
@@ -399,7 +403,7 @@ describe("cars", () => {
   const change = (user: string, car: string, changes: string) =>
     as(user, () => db.query(`update vehicles set ${changes} where id = $1`, [car])).then((r) => r.rowCount);
   const plan = (id: string, extra = 0, status = "active") =>
-    db.query("update subscriptions set plan_id = $2, extra_vehicles = $3, status = $4 where business_id = $1", [
+    db.query(`update subscriptions set plan_id = $2, extra_vehicles = $3, ${statusAt("$4")} where business_id = $1`, [
       one.business,
       id,
       extra,
@@ -585,7 +589,7 @@ describe("the booking page", () => {
   });
   const visitor = async (sql: string, values: unknown[] = []) => (await as(null, () => db.query(sql, values))).rows;
   const reserve = async (more: Partial<Reserve> = {}) => {
-    const [made] = await visitor(reserveSql, reserveValues(one, "test-one", more));
+    const { rows: [made] } = await asServer(() => db.query(reserveSql, reserveValues(one, "test-one", more)));
     const { rows } = await db.query("select * from bookings where code = $1", [made.booking_code]);
     return { ...rows[0], made };
   };
@@ -593,7 +597,7 @@ describe("the booking page", () => {
   const change = (sql: string) => db.query(`update businesses set ${sql} where id = $1`, [one.business]);
   const changeCar = (sql: string, id = one.car) => db.query(`update vehicles set ${sql} where id = $1`, [id]);
   const status = (value: string) =>
-    db.query("update subscriptions set status = $1 where business_id = $2", [value, one.business]);
+    db.query(`update subscriptions set ${statusAt("$1")} where business_id = $2`, [value, one.business]);
 
   test("shows only what renters may see", async () => {
     await change("gcash_name = 'Ana Cruz', gcash_number = '09170000001', messenger_url = 'https://m.me/ana'");

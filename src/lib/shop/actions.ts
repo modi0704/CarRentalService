@@ -4,6 +4,8 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { stop, safely } from "../billing/settle";
+import { getOpenPayment } from "../billing/billing";
 import { fieldErrors, text, typedIn, type FormState } from "../form";
 import { explain } from "../problem";
 import { removePictures, uploadPicture } from "../supabase/files";
@@ -244,5 +246,40 @@ export async function acceptInvite(_: FormState, form: FormData): Promise<FormSt
   if (error?.message === "team_full")
     return { problem: "This shop's team is full. Ask the shop owner to make room." };
   if (error && error.message !== "already_has_shop") return { problem: explain(error) };
+  redirect("/dashboard");
+}
+
+/** The booking page goes off. After 90 days the clean-up deletes everything. */
+export async function closeShop(form: FormData): Promise<FormState> {
+  const shop = await getShop();
+  if (!shop.isOwner) return { problem: cantChange };
+  if (text(form, "name").trim().toLowerCase() !== shop.name.toLowerCase())
+    return { typed: typedIn(form, ["name"]), errors: { name: `Type ${shop.name} to be sure.` } };
+
+  // Nobody may still pay for a plan of a closed shop.
+  const open = await getOpenPayment();
+  if (open) {
+    const stopped = await safely(() => stop(open));
+    if (stopped !== "stopped")
+      return { problem: "You have a payment for your plan that is still going on. Finish it, or try again in a few minutes." };
+  }
+  const { error } = await (await createClient()).rpc("close_shop");
+  if (error) {
+    const problem = {
+      not_allowed: cantChange,
+      has_bookings: "You still have open bookings. Finish or cancel them first.",
+      owes_renters: "Some renters still wait for you: a receipt to check, or money to give back. You see them under Bookings.",
+      payment_open: "You just started a payment for your plan. Try again.",
+    }[error.message];
+    return { problem: problem ?? explain(error) };
+  }
+  revalidatePath("/dashboard", "layout");
+  redirect("/welcome/closed");
+}
+
+export async function reopenShop(): Promise<FormState> {
+  const { error } = await (await createClient()).rpc("reopen_shop");
+  if (error) return { problem: error.message === "not_allowed" ? cantChange : explain(error) };
+  revalidatePath("/dashboard", "layout");
   redirect("/dashboard");
 }

@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { ButtonLink } from "@/components/button";
+import { MessageRentaKo } from "@/components/message-rentako";
 import { SmallIcon } from "@/components/small-icon";
 import { planNews } from "@/lib/billing/news";
 import { getShop } from "@/lib/shop/shop";
@@ -35,6 +36,7 @@ export async function PlanBanner() {
           {news.button}
         </ButtonLink>
       )}
+      {!news.button && <MessageRentaKo className="w-full sm:w-auto" />}
     </section>
   );
 }

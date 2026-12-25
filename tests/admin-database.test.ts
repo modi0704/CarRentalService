@@ -55,6 +55,7 @@ describe("who is a super-admin", () => {
     ["admin_mark_paid", ["bill", "cash"]],
     ["admin_quote", ["shop", "starter", "monthly", 0]],
     ["admin_record_payment", ["shop", "starter", "monthly", 0, 499, "cash"]],
+    ["admin_save_contact", [null, null, "RentaKo", null]],
   ];
 
   test("these are all of its functions", async () => {
@@ -70,6 +71,12 @@ describe("who is a super-admin", () => {
     for (const user of [shop.owner, other.owner]) expect(await refused(() => as(user, run))).toBe("not_allowed");
     expect(await refused(() => as(null, run))).toBe(`permission denied for function ${name}`);
     expect(await now()).toEqual(before);
+  });
+
+  test.each(all)("%s needs the code from the phone too", async (name, values) => {
+    const real = values.map((value) => (value === "shop" ? shop.business : value === "bill" ? randomUUID() : value));
+    const run = () => db.query(`select * from ${name}(${real.map((_, i) => `$${i + 1}`)})`, real);
+    for (const aal of ["aal1", ""]) expect(await refused(() => as(boss, run, aal))).toBe("needs_code");
   });
 
   test("nobody can make themselves one", async () => {

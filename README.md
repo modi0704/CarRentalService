@@ -30,15 +30,26 @@ On a new PC, first run `npm install`, copy `.env.example` to `.env.local`, and f
 
 The RentaKo admin sees all shops and can change their plans. Double-click `Make RentaKo admin.cmd` and type the email of an account that already exists. Then log in and open More > RentaKo admin, or `/admin`.
 
+The first time, that account has to connect a phone: an app such as Google Authenticator then shows a new 6-number code every 30 seconds.
+
+New phone, or lost it? Double-click `Make RentaKo admin.cmd` again and answer yes.
+
 To take the right away again: `node tools/make-admin.mjs the@email.com remove`
+
+## Deleted every day
+
+`/api/daily` deletes old ID photos, shops that closed 90 days ago, and logins nobody uses. Online it runs by itself (`vercel.json`). On this PC it doesn't.
 
 ## Going online
 
-1. Accounts needed: GitHub, Supabase, Vercel.
+The owner's part is in `RENTAKO_GO_LIVE.md`, in the folder above this one.
+
+1. Accounts needed: GitHub (private), Supabase Pro in Singapore, Vercel Pro.
 2. Database: `npx supabase link`, then `npx supabase db push`.
-3. Login settings: copy the `auth` part of `supabase/config.jsonc` to the online project (password rule, email confirmation, both email templates). Set the site address to the real one.
-4. Email: Supabase's own sender only allows a few emails per hour. Connect a real email sender before launch.
-5. Vercel: add `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `SITE_URL` (the real address) under Environment Variables. Never put keys in the code.
+3. Login settings: copy the `auth` part of `supabase/config.jsonc` to the online project (password rule, email confirmation, two-step codes with an app, both email templates). Set the site address to the real one.
+   - Under Authentication > Rate Limits, turn on **IP address forwarding**. Without it, one person guessing passwords can lock out everybody. It needs the new `sb_secret_...` key, not the old service role key.
+4. Email: Supabase's own sender only sends 2 emails an hour, and only to your own team. Connect a real email sender (SMTP) before launch.
+5. Vercel: add `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `CRON_SECRET` (a new long random text) and `SITE_URL` (the real address) under Environment Variables. Never put keys in the code.
 6. PayMongo, so shops can pay for their plan. GCash, Maya and cards need a registered business, such as a DTI sole proprietorship.
    - In Vercel, add `PAYMONGO_SECRET_KEY`. Leave out `PAYMONGO_API_URL`: that one is only for the pretend page.
    - In PayMongo, make a webhook to `https://<the real address>/api/paymongo` for the event `checkout_session.payment.paid`. Put its secret in `PAYMONGO_WEBHOOK_SECRET`.
@@ -46,4 +57,7 @@ To take the right away again: `node tools/make-admin.mjs the@email.com remove`
    - `PAYMENT TO CHECK BY HAND` in the Vercel log means money came in that doesn't match a bill.
 7. RentaKo admin: sign up on the real site, then run this once in Supabase under SQL Editor, with your own email:
    `insert into public.super_admins (user_id) select id from auth.users where email = 'you@example.com';`
-8. Do the full sign up, log out and password reset test on a phone.
+   - Open `/admin` right away and connect the phone. Then fill in "How people reach you".
+   - Lost phone: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'you@example.com');`
+8. Check `/api/daily`: in Vercel under Cron Jobs, press Run, and see that the log says "Daily clean-up".
+9. Do the full sign up, log out and password reset test on a phone.

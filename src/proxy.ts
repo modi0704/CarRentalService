@@ -1,14 +1,13 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { cookieOptions, supabaseKey, supabaseUrl } from "./lib/env";
+import { addressIn } from "./lib/connection";
+import { loginWith } from "./lib/supabase/login";
 
 /** Keeps the login fresh and sends people to the right side of the login page. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(supabaseUrl(), supabaseKey(), {
-    cookieOptions,
-    cookies: {
+  const login = loginWith(
+    {
       getAll: () => request.cookies.getAll(),
       setAll(list, headers) {
         for (const { name, value } of list) request.cookies.set(name, value);
@@ -17,10 +16,11 @@ export async function proxy(request: NextRequest) {
         for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
       },
     },
-  });
+    addressIn(request.headers.get("x-forwarded-for")),
+  );
 
-  const { data } = await supabase.auth.getClaims();
-  const needsLogin = /^\/(dashboard|welcome|admin)(\/|$)/.test(request.nextUrl.pathname);
+  const { data } = await login.getClaims();
+  const needsLogin = /^\/(dashboard|welcome|admin|login\/code)(\/|$)/.test(request.nextUrl.pathname);
   if (Boolean(data) === needsLogin) return response;
 
   const redirect = NextResponse.redirect(new URL(data ? "/dashboard" : "/login", request.url));
@@ -30,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/welcome", "/login", "/signup", "/join", "/forgot-password"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/welcome/:path*", "/login/:path*", "/signup", "/join", "/forgot-password"],
 };

@@ -5,11 +5,13 @@ import { EmptyState } from "@/components/empty-state";
 import { Filters } from "@/components/filters";
 import { Loading } from "@/components/loading";
 import { Newest } from "@/components/newest";
+import { RowLink } from "@/components/row-link";
 import { PlanBadge, planLooks, type PlanStatus } from "@/components/plan-badge";
-import { findShops, getTotals, planOf, type AdminShop } from "@/lib/admin/admin";
+import { findShops, getTotals, planOf, requireAdmin, type AdminShop } from "@/lib/admin/admin";
 import { getPlans } from "@/lib/billing/billing";
 import type { Plan } from "@/lib/billing/plans";
 import { carCount } from "@/lib/cars/words";
+import { getContact } from "@/lib/contact";
 import { formatPeso } from "@/lib/money";
 import { PageFrame } from "../dashboard/page-frame";
 import { lastUsed, nextDate } from "./words";
@@ -112,12 +114,31 @@ async function Shops({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
+async function Contact() {
+  await requireAdmin();
+  const { messenger_url, email, company, address } = (await getContact()) ?? {};
+  const ready = messenger_url && email && company && address;
+  return (
+    <ul className="overflow-hidden rounded-card border border-line bg-white">
+      <RowLink
+        href="/admin/contact"
+        icon="message"
+        title="How people reach you"
+        text={ready ? messenger_url.replace("https://", "") : "Not finished yet"}
+      />
+    </ul>
+  );
+}
+
 export default function Page({ searchParams }: Props) {
   return (
     <PageFrame title="Shops" remember>
       <Newest />
       <Suspense fallback={<Loading rows={4} />}>
         <Shops searchParams={searchParams} />
+      </Suspense>
+      <Suspense>
+        <Contact />
       </Suspense>
     </PageFrame>
   );

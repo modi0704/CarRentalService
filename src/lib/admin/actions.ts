@@ -7,7 +7,7 @@ import { fieldErrors, typedIn, type FormState } from "../form";
 import { explain } from "../problem";
 import { createClient } from "../supabase/server";
 import { getBills, requireAdmin } from "./admin";
-import { foundingSchema, lockSchema, paidSchema, recordSchema, shopSchema, trialSchema } from "./schemas";
+import { contactSchema, foundingSchema, lockSchema, paidSchema, recordSchema, shopSchema, trialSchema } from "./schemas";
 
 // The database checks again that this is the RentaKo owner, and writes down every change.
 
@@ -15,6 +15,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 type Reply = PromiseLike<{ error: { message: string; code?: string } | null }>;
 
 const problems: Record<string, string> = {
+  shop_closed: "The owner closed this shop, so nothing can be changed.",
   not_found: "This shop isn't here anymore.",
   no_trial: "This shop already paid for a plan, so it has no trial.",
   locked_by_rentako: "You locked this shop. Unlock it first.",
@@ -99,6 +100,24 @@ export async function markBillPaid(form: FormData): Promise<FormState> {
       return { failed: cantReach, busy: payingNow, paid: paidJustNow, closed: undefined }[page];
     },
   );
+}
+
+export async function saveContact(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const typed = typedIn(form, Object.keys(contactSchema.shape));
+  const input = contactSchema.safeParse(typed);
+  if (!input.success) return { typed, errors: fieldErrors(input.error) };
+  const { messenger, email, company, address } = input.data;
+  const { error } = await (await createClient()).rpc("admin_save_contact", {
+    // The generated types don't know that these can be empty.
+    new_messenger: messenger!,
+    new_email: email!,
+    new_company: company!,
+    new_address: address!,
+  });
+  if (error) return { typed, problem: explain(error) };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
 }
 
 export const recordPayment = async (form: FormData) =>

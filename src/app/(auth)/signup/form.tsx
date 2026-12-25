@@ -57,6 +57,17 @@ export function SignUpForm() {
           error={state.errors?.password}
         />
         <SubmitButton className="w-full">Create account</SubmitButton>
+        <p className="text-row text-grey">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" target="_blank" className="underline underline-offset-4">
+            Terms
+          </Link>{" "}
+          and the{" "}
+          <Link href="/privacy" target="_blank" className="underline underline-offset-4">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
       <p className="mt-6 text-center">
         Already have an account?{" "}

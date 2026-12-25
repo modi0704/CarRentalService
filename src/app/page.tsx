@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import { ButtonLink } from "@/components/button";
+import { LegalLinks } from "@/components/legal-links";
+import { MessageRentaKo } from "@/components/message-rentako";
 
 const cars = ["toyota-wigo", "toyota-fortuner", "mitsubishi-xpander"];
 
@@ -32,6 +35,12 @@ export default function Home() {
           </div>
         ))}
       </div>
+      <footer className="mt-auto flex flex-wrap items-center justify-center gap-x-2 px-4 pb-8">
+        <LegalLinks className="flex" />
+        <Suspense>
+          <MessageRentaKo look="text" className="min-h-11! px-3! text-row" />
+        </Suspense>
+      </footer>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { FieldNote } from "@/components/field";
 import { SmallIcon } from "@/components/small-icon";
+import { idDaysAfterTrip } from "@/lib/keep";
 import { shrink } from "@/lib/picture";
 import { useRenter } from "../../../renter";
 
@@ -79,7 +80,7 @@ export function IdPhoto({ label, error, onChange }: { label: string; error?: str
           <span role="status">{busy ? "Please wait…" : "Take or choose a photo"}</span>
         </button>
       )}
-      <FieldNote error={wrong} hint="Make sure your name and face are clear. Only the shop can see this photo." />
+      <FieldNote error={wrong} hint={`Make sure your name and face are clear. Only the shop can see this photo. It's deleted ${idDaysAfterTrip} days after your trip.`} />
     </div>
   );
 }

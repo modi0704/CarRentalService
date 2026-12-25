@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         // Keeps the one-time tokens in email links from leaking to other sites.
         { key: "Referrer-Policy", value: "same-origin" },
+        // No page of ours is ever shown inside another site, or gets its links from one.
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
   ],

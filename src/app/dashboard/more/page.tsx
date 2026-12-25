@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SubmitButton } from "@/components/button";
+import { MessageRentaKo } from "@/components/message-rentako";
 import { PlanBadge } from "@/components/plan-badge";
 import { RowLink } from "@/components/row-link";
 import { logOut } from "@/lib/auth/actions";
@@ -12,6 +13,7 @@ import { getBranches } from "@/lib/shop/branches";
 import { getShop, pictureUrl } from "@/lib/shop/shop";
 import { getInvites, getTeam } from "@/lib/shop/team";
 import { teamCount } from "@/lib/shop/team-count";
+import { LegalLinks } from "@/components/legal-links";
 import { PageFrame } from "../page-frame";
 
 export const metadata: Metadata = { title: "More" };
@@ -87,6 +89,12 @@ async function PlanExtras() {
   );
 }
 
+/** Everything about renters is in there, so only for the owner. */
+const Data = async () =>
+  (await getShop()).isOwner && (
+    <RowLink href="/dashboard/more/data" icon="download" title="Your data" text="Download it, or close your shop" />
+  );
+
 const RentaKoAdmin = async () =>
   (await isSuperAdmin()) && <RowLink href="/admin" icon="lock" title="RentaKo admin" text="All shops and their plans" />;
 
@@ -120,15 +128,20 @@ export default function Page() {
               <RowLink href="/dashboard/more/team" icon="team" title="Team" text={wait(<Team />)} />
               <RowLink href="/dashboard/reports" icon="reports" title="Reports" text="Earnings and bookings" />
               <RowLink href="/dashboard/plan" icon="plan" title="Plan" text={wait(<Plan />)} />
+              {wait(<Data />)}
               {wait(<RentaKoAdmin />)}
             </ul>
           </section>
         </div>
         <section className="rounded-card border border-line bg-white p-4 sm:p-5">
           <div className="mb-4 min-h-11">{wait(<Account />)}</div>
-          <form action={logOut}>
-            <SubmitButton look="second">Log out</SubmitButton>
-          </form>
+          <div className="flex flex-wrap gap-3">
+            <form action={logOut}>
+              <SubmitButton look="second">Log out</SubmitButton>
+            </form>
+            {wait(<MessageRentaKo />)}
+          </div>
+          <LegalLinks className="mt-4 -mb-2 -ml-2 flex" />
         </section>
       </div>
     </PageFrame>

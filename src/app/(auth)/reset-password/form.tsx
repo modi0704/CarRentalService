@@ -50,6 +50,17 @@ export function NewPasswordForm() {
           hint={passwordHint}
           error={state.errors?.password}
         />
+        {state.needsCode && (
+          <Field
+            label="Code from your phone"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            hint="This account needs it for a new password. Type your new password again too."
+            error={state.errors?.code}
+          />
+        )}
         <SubmitButton className="w-full">Save password</SubmitButton>
       </form>
     </>

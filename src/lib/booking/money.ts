@@ -6,6 +6,15 @@ export type Payment = { type: Enums["payment_type"]; method: Enums["payment_meth
 export const methods = { cash: "Cash", gcash: "GCash", maya: "Maya", bank: "Bank" } as const;
 export const methodName = (method: Enums["payment_method"]) => (method === "gateway" ? "Online" : methods[method]);
 
+/** What a payment was for, as the shop sees it. */
+export const paymentNames = {
+  reservation_fee: "Reservation fee",
+  balance: "Payment",
+  refund: "Refund sent",
+  deposit: "Deposit received",
+  deposit_refund: "Deposit returned",
+};
+
 type Amounts = { grand_total: number; security_deposit: number; refund_due: number };
 
 /** What was paid and what is still open. The database has the last word when something is recorded. */
