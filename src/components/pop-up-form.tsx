@@ -26,7 +26,8 @@ export function PopUpForm({
   buttonStyle: string;
   title: string;
   text?: ReactNode;
-  yes: string;
+  /** Without this there is nothing to send, only to read. */
+  yes?: string;
   yesLook?: "main" | "final";
   no?: string;
   done?: string;
@@ -80,7 +81,7 @@ export function PopUpForm({
           {typeof children === "function" ? <div className="space-y-4">{children(state)}</div> : children}
           {state.problem && <Notice look="error">{state.problem}</Notice>}
           <div className="grid gap-2">
-            <SubmitButton look={yesLook}>{yes}</SubmitButton>
+            {yes && <SubmitButton look={yesLook}>{yes}</SubmitButton>}
             <button
               type="button"
               autoFocus={yesLook === "final"}

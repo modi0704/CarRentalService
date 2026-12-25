@@ -5,7 +5,16 @@ import type { z } from "zod";
 import { fieldErrors, text, typedIn, type FormState } from "../form";
 import { explain } from "../problem";
 import { createClient } from "../supabase/server";
-import { cancelSchema, depositSchema, paidSchema, paymentSchema, rejectSchema } from "./schemas";
+import {
+  cancelSchema,
+  depositSchema,
+  noteSchema,
+  paidSchema,
+  paymentSchema,
+  pickupSchema,
+  rejectSchema,
+  returnSchema,
+} from "./schemas";
 
 // The database decides who may do what and checks every amount. These actions
 // only explain a refusal.
@@ -16,12 +25,15 @@ const refused: Record<string, string> = {
   car_taken: "Another renter has this car on these dates, so this booking can't be confirmed anymore.",
   car_archived: "This car is archived. Bring it back first.",
   too_late: "These dates are already over.",
+  car_is_out: "This car is still on another trip. Mark that one as returned first.",
 };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 async function run(
   change: (supabase: Client) => PromiseLike<{ error: { message: string; code?: string } | null }>,
+  /** What a refusal means here, when that isn't the usual. */
+  meaning: Record<string, string> = {},
 ): Promise<FormState> {
   const { error } = await change(await createClient());
   // "Already done" means someone else was faster, or a double tap. The page then shows how it is now.
@@ -30,7 +42,7 @@ async function run(
     return {};
   }
   if (error.message === "too_much") return { errors: { amount: "This is more than what's left." } };
-  return { problem: refused[error.message] ?? explain(error) };
+  return { problem: meaning[error.message] ?? refused[error.message] ?? explain(error) };
 }
 
 function read<T>(schema: z.ZodType<T>, form: FormData, keys: string[]) {
@@ -109,6 +121,55 @@ export async function returnDeposit(form: FormData): Promise<FormState> {
   );
   if (result.errors) result.errors = { kept: "This is more than the deposit." };
   return { typed, ...result };
+}
+
+/** The renter has the car now. Also records the money that came in. */
+export async function startTrip(form: FormData): Promise<FormState> {
+  const { typed, data, errors } = read(pickupSchema, form, ["paid", "deposit"]);
+  if (!data) return { typed, errors };
+  const result = await run(
+    (supabase) =>
+      supabase.rpc("start_trip", { booking: booking(form), paid_how: data.paid, deposit_how: data.deposit }),
+    { car_taken: "It's too early. The car has another booking or blocked dates before this pickup." },
+  );
+  return { typed, ...result };
+}
+
+/** The car is back. */
+export async function endTrip(form: FormData): Promise<FormState> {
+  const { typed, data, errors } = read(returnSchema, form, ["paid", "back", "how", "kept", "reason"]);
+  if (!data) return { typed, errors };
+  const result = await run((supabase) =>
+    supabase.rpc("end_trip", {
+      booking: booking(form),
+      paid_how: data.paid,
+      deposit_how: data.how,
+      kept: data.kept,
+      why: data.reason,
+    }),
+  );
+  if (result.errors) result.errors = { kept: "This is more than the deposit." };
+  return { typed, ...result };
+}
+
+export async function undoPickup(form: FormData) {
+  return run((supabase) => supabase.rpc("undo_trip_step", { booking: booking(form), was: "active" }));
+}
+
+export async function undoReturn(form: FormData) {
+  return run((supabase) => supabase.rpc("undo_trip_step", { booking: booking(form), was: "completed" }), {
+    car_taken: "This can't be undone. The car has a new booking or blocked dates now.",
+    car_is_out: "This can't be undone. The car is on another trip now.",
+  });
+}
+
+export async function saveNote(_: FormState, form: FormData): Promise<FormState> {
+  const { typed, data, errors } = read(noteSchema, form, ["note"]);
+  if (!data) return { typed, errors };
+  const result = await run((supabase) =>
+    supabase.rpc("save_booking_note", { booking: booking(form), note: data.note }),
+  );
+  return result.problem ? { typed, ...result } : { savedAt: Date.now() };
 }
 
 export async function undoPayment(form: FormData) {

@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { SmallIcon } from "./small-icon";
 
-const looks = {
+export const looks = {
   green: "bg-green-100 text-green",
   yellow: "bg-yellow-100 text-brown",
   grey: "bg-grey-100 text-grey-700",

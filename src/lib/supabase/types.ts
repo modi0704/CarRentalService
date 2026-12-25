@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "bookings": {
                   Row: {
-                    "admin_notes": string | null,"base_rent_total": number,"business_id": string,"cancelled_at": string | null,"cancelled_by": string | null,"cancelled_reason": string | null,"code": string,"created_at": string,"customer_name": string,"customer_phone": string,"customer_social_or_email": string | null,"deposit_kept": number,"deposit_kept_reason": string | null,"deposit_returned_at": string | null,"destination": string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string | null,"id": string,"id_photo_path": string | null,"paid_with": Database["public"]['Enums']["payment_method"] | null,"payment_ref": string | null,"pickup_at": string,"receipt_checked_at": string | null,"receipt_photo_path": string | null,"receipt_sent_at": string | null,"refund_due": number,"refund_until": string | null,"renter_key": string,"reservation_fee": number,"return_at": string,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
+                    "admin_notes": string | null,"base_rent_total": number,"business_id": string,"cancelled_at": string | null,"cancelled_by": string | null,"cancelled_reason": string | null,"code": string,"created_at": string,"customer_name": string,"customer_phone": string,"customer_social_or_email": string | null,"deposit_kept": number,"deposit_kept_reason": string | null,"deposit_returned_at": string | null,"destination": string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string | null,"id": string,"id_photo_path": string | null,"paid_with": Database["public"]['Enums']["payment_method"] | null,"payment_ref": string | null,"picked_up_at": string | null,"pickup_at": string,"receipt_checked_at": string | null,"receipt_photo_path": string | null,"receipt_sent_at": string | null,"refund_due": number,"refund_until": string | null,"renter_key": string,"reservation_fee": number,"return_at": string,"returned_at": string | null,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_notes"?: string | null,"base_rent_total": number,"business_id": string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"cancelled_reason"?: string | null,"code": string,"created_at"?: string,"customer_name": string,"customer_phone": string,"customer_social_or_email"?: string | null,"deposit_kept"?: number,"deposit_kept_reason"?: string | null,"deposit_returned_at"?: string | null,"destination"?: string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"paid_with"?: Database["public"]['Enums']["payment_method"] | null,"payment_ref"?: string | null,"pickup_at": string,"receipt_checked_at"?: string | null,"receipt_photo_path"?: string | null,"receipt_sent_at"?: string | null,"refund_due"?: number,"refund_until"?: string | null,"renter_key"?: string,"reservation_fee"?: number,"return_at": string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
+                    "admin_notes"?: string | null,"base_rent_total": number,"business_id": string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"cancelled_reason"?: string | null,"code": string,"created_at"?: string,"customer_name": string,"customer_phone": string,"customer_social_or_email"?: string | null,"deposit_kept"?: number,"deposit_kept_reason"?: string | null,"deposit_returned_at"?: string | null,"destination"?: string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"paid_with"?: Database["public"]['Enums']["payment_method"] | null,"payment_ref"?: string | null,"picked_up_at"?: string | null,"pickup_at": string,"receipt_checked_at"?: string | null,"receipt_photo_path"?: string | null,"receipt_sent_at"?: string | null,"refund_due"?: number,"refund_until"?: string | null,"renter_key"?: string,"reservation_fee"?: number,"return_at": string,"returned_at"?: string | null,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
                   }
                   Update: {
-                    "admin_notes"?: string | null,"base_rent_total"?: number,"business_id"?: string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"cancelled_reason"?: string | null,"code"?: string,"created_at"?: string,"customer_name"?: string,"customer_phone"?: string,"customer_social_or_email"?: string | null,"deposit_kept"?: number,"deposit_kept_reason"?: string | null,"deposit_returned_at"?: string | null,"destination"?: string | null,"drive_option"?: Database["public"]['Enums']["drive_option"],"grand_total"?: number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"paid_with"?: Database["public"]['Enums']["payment_method"] | null,"payment_ref"?: string | null,"pickup_at"?: string,"receipt_checked_at"?: string | null,"receipt_photo_path"?: string | null,"receipt_sent_at"?: string | null,"refund_due"?: number,"refund_until"?: string | null,"renter_key"?: string,"reservation_fee"?: number,"return_at"?: string,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days"?: number,"trip_scope"?: Database["public"]['Enums']["trip_scope"],"vehicle_id"?: string
+                    "admin_notes"?: string | null,"base_rent_total"?: number,"business_id"?: string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"cancelled_reason"?: string | null,"code"?: string,"created_at"?: string,"customer_name"?: string,"customer_phone"?: string,"customer_social_or_email"?: string | null,"deposit_kept"?: number,"deposit_kept_reason"?: string | null,"deposit_returned_at"?: string | null,"destination"?: string | null,"drive_option"?: Database["public"]['Enums']["drive_option"],"grand_total"?: number,"hold_expires_at"?: string | null,"id"?: string,"id_photo_path"?: string | null,"paid_with"?: Database["public"]['Enums']["payment_method"] | null,"payment_ref"?: string | null,"picked_up_at"?: string | null,"pickup_at"?: string,"receipt_checked_at"?: string | null,"receipt_photo_path"?: string | null,"receipt_sent_at"?: string | null,"refund_due"?: number,"refund_until"?: string | null,"renter_key"?: string,"reservation_fee"?: number,"return_at"?: string,"returned_at"?: string | null,"security_deposit"?: number,"status"?: Database["public"]['Enums']["booking_status"],"surcharge_total"?: number,"total_days"?: number,"trip_scope"?: Database["public"]['Enums']["trip_scope"],"vehicle_id"?: string
                   }
                   Relationships: [
                     {
@@ -261,6 +261,9 @@ isOneToOne: false
 "add_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
                            },
+"block_dates":
+{ Args: { "block_from": string,"block_until": string,"car": string,"note"?: string,"why": string }; Returns: string
+                           },
 "cancel_booking":
 { Args: { "booking": string,"give_back_fee": boolean,"why": string }; Returns: undefined
                            },
@@ -270,9 +273,65 @@ isOneToOne: false
 "check_fee":
 { Args: { "arrived": boolean,"booking": string,"how"?: Database["public"]['Enums']["payment_method"],"why"?: string }; Returns: undefined
                            },
+"count_bookings":
+{ Args: { "shop": string }; Returns: {
+              "bookings": number,"status": Database["public"]['Enums']["booking_status"]
+            }[]
+                           },
 "create_shop":
 { Args: { "shop_city": string,"shop_name": string,"shop_slug": string }; Returns: string
                            },
+"end_trip":
+{ Args: { "booking": string,"deposit_how"?: Database["public"]['Enums']["payment_method"],"kept"?: number,"paid_how"?: Database["public"]['Enums']["payment_method"],"why"?: string }; Returns: undefined
+                           },
+"find_bookings":
+{ Args: { "shop": string,"show"?: Database["public"]['Enums']["booking_status"],"typed"?: string }; Returns: {
+              "admin_notes": string | null,
+"base_rent_total": number,
+"business_id": string,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"cancelled_reason": string | null,
+"code": string,
+"created_at": string,
+"customer_name": string,
+"customer_phone": string,
+"customer_social_or_email": string | null,
+"deposit_kept": number,
+"deposit_kept_reason": string | null,
+"deposit_returned_at": string | null,
+"destination": string | null,
+"drive_option": Database["public"]['Enums']["drive_option"],
+"grand_total": number,
+"hold_expires_at": string | null,
+"id": string,
+"id_photo_path": string | null,
+"paid_with": Database["public"]['Enums']["payment_method"] | null,
+"payment_ref": string | null,
+"picked_up_at": string | null,
+"pickup_at": string,
+"receipt_checked_at": string | null,
+"receipt_photo_path": string | null,
+"receipt_sent_at": string | null,
+"refund_due": number,
+"refund_until": string | null,
+"renter_key": string,
+"reservation_fee": number,
+"return_at": string,
+"returned_at": string | null,
+"security_deposit": number,
+"status": Database["public"]['Enums']["booking_status"],
+"surcharge_total": number,
+"total_days": number,
+"trip_scope": Database["public"]['Enums']["trip_scope"],
+"vehicle_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "finish_receipt":
 { Args: { "key": string }; Returns: undefined
                            },
@@ -281,6 +340,11 @@ isOneToOne: false
                            },
 "make_main_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
+                           },
+"monthly_income":
+{ Args: { "months"?: number,"shop": string }; Returns: {
+              "amount": number,"month": string
+            }[]
                            },
 "my_booking":
 { Args: { "key": string,"shop_slug": string }; Returns: {
@@ -300,6 +364,54 @@ isOneToOne: false
 "open_booking":
 { Args: { "booking_code": string,"renter_phone": string,"shop_slug": string }; Returns: string
                            },
+"open_matters":
+{ Args: { "shop": string }; Returns: {
+              "admin_notes": string | null,
+"base_rent_total": number,
+"business_id": string,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"cancelled_reason": string | null,
+"code": string,
+"created_at": string,
+"customer_name": string,
+"customer_phone": string,
+"customer_social_or_email": string | null,
+"deposit_kept": number,
+"deposit_kept_reason": string | null,
+"deposit_returned_at": string | null,
+"destination": string | null,
+"drive_option": Database["public"]['Enums']["drive_option"],
+"grand_total": number,
+"hold_expires_at": string | null,
+"id": string,
+"id_photo_path": string | null,
+"paid_with": Database["public"]['Enums']["payment_method"] | null,
+"payment_ref": string | null,
+"picked_up_at": string | null,
+"pickup_at": string,
+"receipt_checked_at": string | null,
+"receipt_photo_path": string | null,
+"receipt_sent_at": string | null,
+"refund_due": number,
+"refund_until": string | null,
+"renter_key": string,
+"reservation_fee": number,
+"return_at": string,
+"returned_at": string | null,
+"security_deposit": number,
+"status": Database["public"]['Enums']["booking_status"],
+"surcharge_total": number,
+"total_days": number,
+"trip_scope": Database["public"]['Enums']["trip_scope"],
+"vehicle_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "record_payment":
 { Args: { "amount": number,"booking": string,"how": Database["public"]['Enums']["payment_method"],"kind": Database["public"]['Enums']["payment_type"] }; Returns: undefined
                            },
@@ -314,6 +426,9 @@ isOneToOne: false
 "return_deposit":
 { Args: { "booking": string,"how": Database["public"]['Enums']["payment_method"],"kept"?: number,"why"?: string }; Returns: undefined
                            },
+"save_booking_note":
+{ Args: { "booking": string,"note": string }; Returns: undefined
+                           },
 "shop_cars":
 { Args: { "shop_slug": string }; Returns: {
               "busy_from": (string)[],"busy_until": (string)[],"category": string,"features_notes": string,"fuel_type": string,"id": string,"in_maintenance": boolean,"name_model": string,"out_of_town_surcharge": number,"photo_paths": (string)[],"plate_ending": string,"sample_picture": string,"seats": number,"security_deposit": number,"self_drive_rate": number,"transmission": string,"with_driver_rate": number
@@ -327,6 +442,12 @@ isOneToOne: false
 "start_receipt":
 { Args: { "how": Database["public"]['Enums']["payment_method"],"key": string }; Returns: string
                            },
+"start_trip":
+{ Args: { "booking": string,"deposit_how"?: Database["public"]['Enums']["payment_method"],"paid_how"?: Database["public"]['Enums']["payment_method"] }; Returns: undefined
+                           },
+"unblock_dates":
+{ Args: { "block": string }; Returns: undefined
+                           },
 "undo_deposit_return":
 { Args: { "booking": string }; Returns: undefined
                            },
@@ -335,6 +456,9 @@ isOneToOne: false
                            },
 "undo_reservation":
 { Args: { "id_photo": string }; Returns: undefined
+                           },
+"undo_trip_step":
+{ Args: { "booking": string,"was": Database["public"]['Enums']["booking_status"] }; Returns: undefined
                            }
           }
           Enums: {

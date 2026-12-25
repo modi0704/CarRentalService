@@ -91,7 +91,7 @@ export async function addPhoto(car: string, form: FormData): Promise<Result> {
   if (!(file instanceof File && small instanceof File)) return { problem: "Choose a picture." };
 
   const shop = await getShop();
-  if (["locked", "cancelled"].includes(shop.subscription.status)) return { problem: cantChange };
+  if (!shop.canChange) return { problem: cantChange };
   const upload = await uploadPicture("vehicle-photos", shop.id, id, file, small);
   if ("problem" in upload) return upload;
 

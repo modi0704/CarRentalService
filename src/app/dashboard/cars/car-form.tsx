@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState } from "react";
 import { Choice } from "@/components/choice";
-import { Field, FieldNote } from "@/components/field";
+import { Field } from "@/components/field";
 import { Select } from "@/components/select";
+import { TextBox } from "@/components/text-box";
 import { saveCar } from "@/lib/cars/actions";
 import type { Car } from "@/lib/cars/cars";
 import { categories, fuels, transmissions } from "@/lib/cars/models";
@@ -33,7 +34,6 @@ export function CarForm({
 }) {
   const [state, action] = useActionState(saveCar, {});
   const { typed, errors } = state;
-  const notes = useId();
 
   /** What was typed, else what is saved. */
   const value = (key: keyof CarValues) => typed?.[key] ?? String(car[key] ?? "");
@@ -125,26 +125,14 @@ export function CarForm({
         </Section>
       )}
       <Section title="More">
-        <div>
-          <label htmlFor={notes} className="mb-1.5 block text-row font-semibold">
-            Good to know
-          </label>
-          <textarea
-            id={notes}
-            name="features_notes"
-            rows={3}
-            maxLength={500}
-            defaultValue={value("features_notes")}
-            aria-invalid={errors?.features_notes ? true : undefined}
-            aria-describedby={`${notes}-note`}
-            className="block w-full rounded-field border border-field bg-white px-3.5 py-3 text-body"
-          />
-          <FieldNote
-            id={`${notes}-note`}
-            hint="Optional. Renters see this, such as: Dashcam, USB charger, no smoking."
-            error={errors?.features_notes}
-          />
-        </div>
+        <TextBox
+          label="Good to know"
+          name="features_notes"
+          maxLength={500}
+          defaultValue={value("features_notes")}
+          hint="Optional. Renters see this, such as: Dashcam, USB charger, no smoking."
+          error={errors?.features_notes}
+        />
         <Choice
           name="status"
           label="Status"

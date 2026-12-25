@@ -4,7 +4,7 @@ import {
 } from "@/lib/booking/trip";
 import { moneyOf, type Payment } from "@/lib/booking/money";
 import { bookingSchema, findSchema } from "@/lib/booking/schemas";
-import { cancelSchema, depositSchema, paymentSchema } from "@/lib/bookings/schemas";
+import { cancelSchema, depositSchema, paymentSchema, pickupSchema, returnSchema } from "@/lib/bookings/schemas";
 import { addDays, formatDateTime, fromManila, timeLeft, toManila } from "@/lib/date";
 import { fieldErrors } from "@/lib/form";
 
@@ -34,7 +34,7 @@ describe("dates", () => {
     const problem = (pickup: string, back: string) => datesProblem({ pickup, back }, now);
     expect(problem(trip.pickup, trip.back)).toBeUndefined();
     expect(problem("2026-12-25T23:00", trip.back)).toMatch(/passed/);
-    expect(problem(trip.pickup, trip.pickup)).toMatch(/after the pickup/);
+    expect(problem(trip.pickup, trip.pickup)).toMatch(/after the first/);
     expect(problem(trip.pickup, "2027-03-27T08:00")).toBeUndefined();
     expect(problem(trip.pickup, "2027-03-27T08:30")).toMatch(/90 days/);
     expect(problem("2027-12-25T08:00", "2027-12-26T08:00")).toBeUndefined();
@@ -152,6 +152,15 @@ describe("the shop's forms", () => {
     expect(paymentSchema.parse({ how: "gcash", amount: "3,100" })).toEqual({ how: "gcash", amount: 3100 });
     expect(Object.keys(fieldErrors(paymentSchema.safeParse({ how: "", amount: "0" }).error!))).toEqual(["how", "amount"]);
     expect(paymentSchema.safeParse({ how: "gateway", amount: "1" }).success).toBe(false);
+  });
+  test("at pickup and return, money can also come later", () => {
+    expect(pickupSchema.parse({ paid: "cash", deposit: "later" })).toEqual({ paid: "cash", deposit: undefined });
+    expect(Object.keys(fieldErrors(pickupSchema.safeParse({ paid: "", deposit: "" }).error!))).toEqual(["paid", "deposit"]);
+    const typed = { paid: "later", back: "later", how: "", kept: "", reason: "" };
+    expect(returnSchema.parse(typed)).toEqual({ paid: undefined, back: "later", how: undefined, kept: 0, reason: undefined });
+    expect(returnSchema.parse({ ...typed, back: "part", how: "gcash", kept: "500", reason: "Scratch" })).toMatchObject({ kept: 500, how: "gcash" });
+    expect(Object.keys(fieldErrors(returnSchema.safeParse({ ...typed, paid: "", back: "" }).error!))).toEqual(["paid", "back"]);
+    expect(Object.keys(fieldErrors(returnSchema.safeParse({ ...typed, back: "all" }).error!))).toEqual(["how"]);
   });
   test("cancelling needs a reason and a choice about the fee", () =>
     expect(Object.keys(fieldErrors(cancelSchema.safeParse({ reason: "", fee: "" }).error!))).toEqual(["reason", "fee"]));

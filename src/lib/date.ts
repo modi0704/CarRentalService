@@ -38,3 +38,28 @@ export const toManila = (date: Date) => new Date(date.getTime() + 8 * 3_600_000)
 /** Moves a day such as "2026-12-27". */
 export const addDays = (from: string, days: number) =>
   new Date(Date.parse(`${from}T00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+// Months as text, such as "2026-12".
+
+const monthStart = (month: string) => new Date(`${month}-01T00:00Z`);
+const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "December 2026" */
+export const formatMonth = (month: string) => monthName.format(monthStart(month));
+
+export function moveMonth(month: string, by: number) {
+  const date = monthStart(month);
+  date.setUTCMonth(date.getUTCMonth() + by);
+  return date.toISOString().slice(0, 7);
+}
+
+/** Every day of a month, such as "2026-12-27". */
+export function daysOf(month: string) {
+  const days: string[] = [];
+  for (let one = `${month}-01`; one.startsWith(month); one = addDays(one, 1)) days.push(one);
+  return days;
+}
+
+export const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** 0 is Sunday. */
+export const weekday = (day: string) => new Date(`${day}T00:00Z`).getUTCDay();

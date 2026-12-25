@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { BookingBadge } from "@/components/booking-badge";
 import { CarPicture } from "@/components/car-picture";
-import { DoneToast } from "@/components/done";
 import { Loading } from "@/components/loading";
 import { Newest } from "@/components/newest";
 import { Notice } from "@/components/notice";
@@ -13,7 +12,20 @@ import { formatDateTime } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
 import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../page-frame";
-import { Cancel, CheckReceipt, MarkPaid, Record, ReturnDeposit, UndoDepositReturn, UndoPayment } from "./forms";
+import {
+  Cancel,
+  CheckReceipt,
+  MarkPaid,
+  Note,
+  PickUp,
+  Record,
+  Return,
+  ReturnDeposit,
+  UndoDepositReturn,
+  UndoPayment,
+  UndoPickup,
+  UndoReturn,
+} from "./forms";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -122,7 +134,51 @@ function NextStep({ booking, canChange }: { booking: Booking; canChange: boolean
         {booking.receipt_sent_at && !money.paid && <SeeReceipt link={photoLink(id, "receipt")} />}
       </Card>
     );
-  return null;
+
+  const deposit = booking.deposit_returned_at ? 0 : money.depositToPay;
+  if (status === "confirmed") {
+    const planned = `${booking.late ? "This was planned for" : "Planned for"} ${when(booking.pickup_at)}.`;
+    const collect = [
+      money.toPay > 0 && `${formatPeso(money.toPay)} left to pay`,
+      deposit > 0 && `${formatPeso(deposit)} deposit`,
+    ].filter(Boolean);
+    return (
+      <Card title="Pickup">
+        <div className="space-y-1">
+          <p className={booking.late ? "font-semibold text-red" : ""}>{planned}</p>
+          {collect.length > 0 && <p>Collect: {collect.join(" and ")}.</p>}
+        </div>
+        {canChange && <PickUp booking={id} text={planned} toPay={money.toPay} deposit={deposit} main={!booking.early} />}
+      </Card>
+    );
+  }
+
+  if (status === "active")
+    return (
+      <Card title="Return">
+        <div className="space-y-1">
+          <p className={booking.late ? "font-semibold text-red" : ""}>
+            {booking.late ? "This car was due back on" : "Due back on"} {when(booking.return_at)}.
+          </p>
+          {booking.picked_up_at && <p className="text-row text-grey">Picked up on {when(booking.picked_up_at)}</p>}
+        </div>
+        {canChange && (
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <Return booking={id} toPay={money.toPay} deposit={booking.holdsDeposit ? money.deposit : 0} />
+            <UndoPickup booking={id} />
+          </div>
+        )}
+      </Card>
+    );
+
+  return (
+    <Card title="Trip completed">
+      <div className="flex items-center justify-between gap-3">
+        <p>{booking.returned_at && `Returned on ${when(booking.returned_at)}.`}</p>
+        {canChange && <UndoReturn booking={id} />}
+      </div>
+    </Card>
+  );
 }
 
 const names = {
@@ -240,7 +296,9 @@ function Deposit({ booking, canChange }: { booking: Booking; canChange: boolean 
         <>
           <p>
             {money.deposit > 0
-              ? "Give it back when the car returns. You can keep a part, such as for damage."
+              ? status === "completed"
+                ? "The car is back, so give the deposit back too. You can keep a part, such as for damage."
+                : "Give it back when the car returns. You can keep a part, such as for damage."
               : `Collect ${formatPeso(booking.security_deposit)} at pickup. You give it back when the car returns.`}
           </p>
           {canChange && (
@@ -256,11 +314,10 @@ function Deposit({ booking, canChange }: { booking: Booking; canChange: boolean 
 }
 
 async function OneBooking({ params }: Props) {
-  const [booking, shop] = await Promise.all([getBooking((await params).id), getShop()]);
+  const [booking, { canChange }] = await Promise.all([getBooking((await params).id), getShop()]);
   const { id, status, car, reservation_fee, refund_until } = booking;
-  const canChange = !["locked", "cancelled"].includes(shop.subscription.status);
   return (
-    <DoneToast>
+    <>
       {!canChange && (
         <div className="rounded-card border border-line bg-white p-4">
           <Notice look="info">Your shop is locked. You can look at bookings, but not change them.</Notice>
@@ -315,6 +372,15 @@ async function OneBooking({ params }: Props) {
               <Line label="Booked on">{when(booking.created_at)}</Line>
             </dl>
           </Card>
+          {(canChange || booking.admin_notes) && (
+            <Card title="Notes">
+              {canChange ? (
+                <Note booking={id} note={booking.admin_notes} />
+              ) : (
+                <p className="break-words whitespace-pre-line">{booking.admin_notes}</p>
+              )}
+            </Card>
+          )}
           {canChange && (status === "held" || status === "confirmed") && (
             <Cancel
               booking={id}
@@ -328,7 +394,7 @@ async function OneBooking({ params }: Props) {
           )}
         </div>
       </div>
-    </DoneToast>
+    </>
   );
 }
 
@@ -357,7 +423,7 @@ export default function Page({ params }: Props) {
           <Status params={params} />
         </Suspense>
       }
-      back={{ href: "/dashboard/bookings", label: "Bookings" }}
+      back={{ href: "/dashboard/bookings" }}
     >
       <Newest />
       <Suspense fallback={<Loading rows={6} />}>

@@ -21,7 +21,12 @@ export const getShop = cache(async () => {
     .maybeSingle();
   if (error) throw new Error(`Could not load the shop: ${error.message}`);
   if (!data) redirect("/welcome");
-  return { ...data.shop, isOwner: data.role === "owner" };
+  return {
+    ...data.shop,
+    isOwner: data.role === "owner",
+    /** Locked and cancelled shops can only look. */
+    canChange: !["locked", "cancelled"].includes(data.shop.subscription.status),
+  };
 });
 
 export type Shop = Awaited<ReturnType<typeof getShop>>;

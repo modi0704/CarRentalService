@@ -1,100 +1,77 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BookingBadge } from "@/components/booking-badge";
-import { CarPicture } from "@/components/car-picture";
+import { bookingLooks } from "@/components/booking-badge";
 import { EmptyState } from "@/components/empty-state";
 import { Loading } from "@/components/loading";
 import { Newest } from "@/components/newest";
-import { RowLink } from "@/components/row-link";
-import { getBookings, getWaiting, listed } from "@/lib/bookings/bookings";
-import { formatDate } from "@/lib/date";
-import { formatPeso } from "@/lib/money";
+import { countBookings, findBookings, type Status } from "@/lib/bookings/bookings";
 import { PageFrame } from "../page-frame";
-import { tripDates } from "./words";
+import { Filters } from "./filters";
+import { OpenMatters } from "./open-matters";
+import { BookingRow } from "./row";
 
 export const metadata: Metadata = { title: "Bookings" };
 
-const card = "overflow-hidden rounded-card border border-line bg-white";
-const heading = "px-4 pt-4 pb-1 text-section sm:px-5";
+type Props = PageProps<"/dashboard/bookings">;
 
-async function Bookings() {
-  const [bookings, { receipts, refunds }] = await Promise.all([getBookings(), getWaiting()]);
-  if (!bookings.length)
+/** The list grows by this many. */
+const step = 50;
+const isStatus = (value: unknown): value is Status => typeof value === "string" && Object.hasOwn(bookingLooks, value);
+
+async function Bookings({ searchParams }: Pick<Props, "searchParams">) {
+  const { show: status, find, rows } = await searchParams;
+  const show = isStatus(status) ? status : undefined;
+  const typed = typeof find === "string" ? find.slice(0, 80) : "";
+  const amount = Math.min(Math.max(Number(rows) || step, step), 1000);
+  const [{ bookings, more }, counts] = await Promise.all([findBookings(show, typed, amount), countBookings()]);
+
+  if (!Object.keys(counts).length)
     return (
       <EmptyState icon="bookings" title="No bookings yet" text="New bookings from your booking page will show here." />
     );
 
   return (
     <>
-      {receipts.length > 0 && (
-        <section className={card}>
-          <h2 className={heading}>Receipts to check</h2>
+      {!show && !typed && <OpenMatters />}
+      <Filters show={show} typed={typed} counts={counts}>
+        {bookings.length ? (
           <ul className="divide-y divide-line">
-            {receipts.map((one) => (
-              <RowLink
-                key={one.id}
-                href={`/dashboard/bookings/${one.id}`}
-                icon="receipt"
-                title={`${one.customer_name}, ${formatPeso(one.reservation_fee)}`}
-                text={`${formatDate(new Date(one.pickup_at))}, ${one.car.name_model}`}
-              />
+            {bookings.map((one) => (
+              <BookingRow key={one.id} booking={one} />
             ))}
           </ul>
-        </section>
-      )}
-      {refunds.length > 0 && (
-        <section className={card}>
-          <h2 className={heading}>Refunds to send</h2>
-          <ul className="divide-y divide-line">
-            {refunds.map((one) => (
-              <RowLink
-                key={one.id}
-                href={`/dashboard/bookings/${one.id}`}
-                icon="payment"
-                title={`${one.customer_name}, ${formatPeso(one.money.toRefund)}`}
-                text={`Cancelled, ${one.code}`}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      <section className={card}>
-        <h2 className={heading}>{bookings.length < listed ? "All bookings" : `Newest ${listed} bookings`}</h2>
-        <ul className="divide-y divide-line">
-          {bookings.map((one) => (
-            <li key={one.id}>
-              <Link
-                href={`/dashboard/bookings/${one.id}`}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-page sm:gap-4 sm:px-5"
-              >
-                <CarPicture car={one.car} className="h-15 w-24 rounded-field" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{one.customer_name}</span>
-                  <span className="block truncate text-row text-grey">{one.car.name_model}</span>
-                  <span className="block text-row text-grey">{tripDates(one)}</span>
-                  <span className="mt-1.5 block sm:hidden">
-                    <BookingBadge status={one.status} />
-                  </span>
-                </span>
-                <span className="hidden sm:block">
-                  <BookingBadge status={one.status} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+        ) : (
+          <p role="status" className="px-5 py-10 text-center text-grey">
+            {typed ? "No booking matches your search." : "No bookings here."}
+          </p>
+        )}
+        {more && (
+          <p className="border-t border-line text-center">
+            <Link
+              href={{
+                pathname: "/dashboard/bookings",
+                query: { ...(show && { show }), ...(typed && { find: typed }), rows: amount + step },
+              }}
+              replace
+              scroll={false}
+              className="flex min-h-12 items-center justify-center font-bold text-blue-700 hover:bg-page"
+            >
+              Show more
+            </Link>
+          </p>
+        )}
+      </Filters>
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: Props) {
   return (
-    <PageFrame title="Bookings">
+    <PageFrame title="Bookings" remember>
       <Newest every={60} />
       <Suspense fallback={<Loading rows={4} />}>
-        <Bookings />
+        <Bookings searchParams={searchParams} />
       </Suspense>
     </PageFrame>
   );

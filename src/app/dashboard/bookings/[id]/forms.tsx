@@ -1,22 +1,31 @@
 "use client";
 
+import { useActionState } from "react";
 import { AskFirst } from "@/components/ask-first";
-import { buttonStyle } from "@/components/button";
+import { buttonStyle, SubmitButton } from "@/components/button";
 import { Choice } from "@/components/choice";
 import { Field } from "@/components/field";
+import { Notice } from "@/components/notice";
 import { PopUpForm } from "@/components/pop-up-form";
+import { TextBox } from "@/components/text-box";
+import { Toast } from "@/components/toast";
 import { methods } from "@/lib/booking/money";
 import {
   approveReceipt,
   cancelBooking,
+  endTrip,
   markPaid,
   recordBalance,
   recordDeposit,
   recordRefund,
   rejectReceipt,
   returnDeposit,
+  saveNote,
+  startTrip,
   undoDepositReturn,
   undoPayment,
+  undoPickup,
+  undoReturn,
 } from "@/lib/bookings/actions";
 import type { FormState } from "@/lib/form";
 import { formatPeso } from "@/lib/money";
@@ -177,6 +186,47 @@ export function Record({ kind, booking, amount }: { kind: keyof typeof records; 
   );
 }
 
+const back = { all: "All of it", part: "Keep a part" };
+const backOrLater: Record<string, string> = { ...back, later: "Later" };
+
+/** How much of the deposit goes back, and how. What belongs to one choice only shows with that choice. */
+const DepositBack = ({ amount, later, typed, errors }: FormState & { amount: number; later?: boolean }) => (
+  <div className="group space-y-4">
+    <Choice
+      name="back"
+      label={later ? `Give back the ${formatPeso(amount)} deposit?` : "How much goes back?"}
+      options={later ? backOrLater : back}
+      defaultValue={typed?.back ?? (later ? undefined : "all")}
+      error={errors?.back}
+      pairs
+    />
+    <div className="hidden space-y-4 group-has-[[value=part]:checked]:block">
+      <Field
+        label="Amount you keep"
+        name="kept"
+        inputMode="numeric"
+        before="₱"
+        maxLength={12}
+        autoComplete="off"
+        defaultValue={typed?.kept}
+        error={errors?.kept}
+      />
+      <Field
+        label="Reason"
+        name="reason"
+        maxLength={200}
+        autoComplete="off"
+        defaultValue={typed?.reason}
+        hint="The renter sees this, such as: scratch on the rear bumper."
+        error={errors?.reason}
+      />
+    </div>
+    <div className={later ? "hidden group-has-[[value=all]:checked]:block group-has-[[value=part]:checked]:block" : ""}>
+      <How label="How did you return it?" state={{ typed, errors }} />
+    </div>
+  </div>
+);
+
 export const ReturnDeposit = ({ booking, amount }: { booking: string; amount: number }) => (
   <PopUpForm
     button="Return deposit"
@@ -186,43 +236,138 @@ export const ReturnDeposit = ({ booking, amount }: { booking: string; amount: nu
     done="Saved"
     action={returnDeposit}
   >
-    {({ typed, errors }) => (
-      <div className="group space-y-4">
+    {(state) => (
+      <>
         <Id booking={booking} />
-        <Choice
-          name="back"
-          label="How much goes back?"
-          options={{ all: "All of it", part: "Keep a part" }}
-          defaultValue={typed?.back ?? "all"}
-          error={errors?.back}
-          pairs
-        />
-        <div className="hidden space-y-4 group-has-[[value=part]:checked]:block">
-          <Field
-            label="Amount you keep"
-            name="kept"
-            inputMode="numeric"
-            before="₱"
-            maxLength={12}
-            autoComplete="off"
-            defaultValue={typed?.kept}
-            error={errors?.kept}
-          />
-          <Field
-            label="Reason"
-            name="reason"
-            maxLength={200}
-            autoComplete="off"
-            defaultValue={typed?.reason}
-            hint="The renter sees this, such as: scratch on the rear bumper."
-            error={errors?.reason}
-          />
-        </div>
-        <How label="How did you return it?" state={{ typed, errors }} />
-      </div>
+        <DepositBack amount={amount} {...state} />
+      </>
     )}
   </PopUpForm>
 );
+
+/** Money that should come in now. "Not paid yet" is fine too: it stays open on the booking. */
+const Received = ({ name, label, amount, state }: { name: string; label: string; amount: number; state: FormState }) =>
+  amount > 0 ? (
+    <Choice
+      name={name}
+      label={`${label}: ${formatPeso(amount)}`}
+      options={{ ...methods, later: "Not paid yet" }}
+      defaultValue={state.typed?.[name]}
+      error={state.errors?.[name]}
+      pairs
+    />
+  ) : (
+    <input type="hidden" name={name} value="later" />
+  );
+
+export const PickUp = ({
+  booking,
+  text,
+  toPay,
+  deposit,
+  main,
+}: {
+  booking: string;
+  text: string;
+  toPay: number;
+  deposit: number;
+  /** It's about time, so this is the next step. */
+  main: boolean;
+}) => (
+  <PopUpForm
+    button="Car picked up"
+    buttonStyle={buttonStyle(main ? "main" : "second", wide)}
+    title="Does the renter have the car?"
+    text={text}
+    yes="Yes, picked up"
+    done="Trip started"
+    action={startTrip}
+  >
+    {(state) => (
+      <>
+        <Id booking={booking} />
+        <Received name="paid" label="Left to pay" amount={toPay} state={state} />
+        <Received name="deposit" label="Security deposit" amount={deposit} state={state} />
+      </>
+    )}
+  </PopUpForm>
+);
+
+export const Return = ({ booking, toPay, deposit }: { booking: string; toPay: number; deposit: number }) => (
+  <PopUpForm
+    button="Car returned"
+    buttonStyle={buttonStyle("main", wide)}
+    title="Is the car back?"
+    text="The trip ends, and renters can book the car again."
+    yes="Yes, returned"
+    done="Trip completed"
+    action={endTrip}
+  >
+    {(state) => (
+      <>
+        <Id booking={booking} />
+        <Received name="paid" label="Left to pay" amount={toPay} state={state} />
+        {deposit > 0 ? (
+          <DepositBack amount={deposit} later {...state} />
+        ) : (
+          <input type="hidden" name="back" value="later" />
+        )}
+      </>
+    )}
+  </PopUpForm>
+);
+
+export const UndoPickup = ({ booking }: { booking: string }) => (
+  <AskFirst
+    button="Undo pickup"
+    title="Undo the pickup?"
+    text="Use this if you tapped it by mistake. Payments you recorded stay."
+    yes="Undo"
+    no="Keep it"
+    done="Undone"
+    action={undoPickup}
+  >
+    <Id booking={booking} />
+  </AskFirst>
+);
+
+export const UndoReturn = ({ booking }: { booking: string }) => (
+  <AskFirst
+    button="Undo"
+    title="Undo the return?"
+    text="Use this if you tapped it by mistake. The booking will be on trip again. Payments you recorded stay."
+    yes="Undo"
+    no="Keep it"
+    done="Undone"
+    action={undoReturn}
+  >
+    <Id booking={booking} />
+  </AskFirst>
+);
+
+/** For the team only. */
+export function Note({ booking, note }: { booking: string; note: string | null }) {
+  const [state, action] = useActionState(saveNote, {});
+  return (
+    <form action={action} className="space-y-3">
+      <Id booking={booking} />
+      <TextBox
+        label="Your notes"
+        name="note"
+        rows={2}
+        maxLength={1000}
+        defaultValue={state.typed?.note ?? note ?? ""}
+        hint="Only your team sees this."
+        error={state.errors?.note}
+      />
+      {state.problem && <Notice look="error">{state.problem}</Notice>}
+      <SubmitButton look="second" className={wide}>
+        Save note
+      </SubmitButton>
+      <Toast at={state.savedAt}>Saved</Toast>
+    </form>
+  );
+}
 
 export const UndoPayment = ({ payment, text }: { payment: string; text: string }) => (
   <AskFirst

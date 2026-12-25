@@ -43,7 +43,9 @@ function headline(booking: MyBooking, shop: ShopPage, now: Date): [ReactNode, st
     case "confirmed":
       return ["Your booking is confirmed", `Pickup on ${when(booking.pickup_at)}.`];
     case "active":
-      return ["Have a safe trip", `Return the car by ${when(booking.return_at)}.`];
+      return Date.parse(booking.return_at) > +now
+        ? ["Have a safe trip", `Return the car by ${when(booking.return_at)}.`]
+        : ["Please return the car", `It was due back on ${when(booking.return_at)}.`];
     case "completed":
       return ["Your trip is done", `Thank you for renting from ${shop.name}.`];
     case "cancelled":
@@ -86,7 +88,9 @@ function depositText(booking: MyBooking) {
   const { deposit, depositReturned } = moneyOf(booking, booking.payments);
   if (!deposit) return null;
   if (!booking.deposit_returned_at)
-    return `You gave ${formatPeso(deposit)}. You get it back when you return the car.`;
+    return booking.status === "completed"
+      ? `The shop still has your ${formatPeso(deposit)}.`
+      : `You gave ${formatPeso(deposit)}. You get it back when you return the car.`;
   const on = when(booking.deposit_returned_at);
   if (!booking.deposit_kept) return `The shop returned all of it, ${formatPeso(depositReturned)}, on ${on}.`;
   const kept = `The shop kept ${formatPeso(booking.deposit_kept)}. Reason: ${booking.deposit_kept_reason}`;
@@ -210,6 +214,7 @@ async function Booking({ params }: Pick<Props, "params">) {
                 deposit: deposit ? 0 : booking.security_deposit, // has its own card then
               }}
               paid={waiting ? undefined : moneyOf(booking, booking.payments).paid}
+              atPickup={status === "confirmed"}
             />
           </section>
         )}

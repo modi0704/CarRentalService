@@ -2,7 +2,7 @@ import type { Quote } from "@/lib/booking/trip";
 import { formatPeso } from "@/lib/money";
 
 /** What the rental costs, and when each part is paid. With "paid": what is still left. */
-export function PriceList({ price, paid }: { price: Quote; paid?: number }) {
+export function PriceList({ price, paid, atPickup = true }: { price: Quote; paid?: number; atPickup?: boolean }) {
   const { days, rent, outOfTown, total, payNow, payLater, deposit } = price;
   const line = (label: string, amount: number) => (
     <div className="flex justify-between gap-4">
@@ -26,7 +26,7 @@ export function PriceList({ price, paid }: { price: Quote; paid?: number }) {
       ) : (
         <>
           {line("Paid", paid)}
-          {total > paid && line("Left to pay at pickup", total - paid)}
+          {total > paid && line(atPickup ? "Left to pay at pickup" : "Left to pay", total - paid)}
         </>
       )}
       {deposit > 0 && line("Security deposit, returned after", deposit)}

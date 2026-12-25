@@ -1219,6 +1219,244 @@ describe("the booking page", () => {
       expect(await refused(() => visitor(`select ${sql}`, [id]))).toContain("permission denied");
     expect(await refused(() => visitor("select private.expire_holds()"))).toContain("permission denied");
   });
+
+  // Pickup, return and blocked dates ---------------------------------------------
+
+  const trip = (id: string, paid: string | null = null, deposit: string | null = null, user = one.admin) =>
+    call("start_trip($1, $2, $3)", [id, paid, deposit], user);
+  const back = (id: string, more: { paid?: string; deposit?: string; kept?: number; why?: string } = {}, user = one.admin) =>
+    call("end_trip($1, $2, $3, $4, $5)", [id, more.paid ?? null, more.deposit ?? null, more.kept ?? 0, more.why ?? null], user);
+  const undo = (id: string, was: string, user = one.admin) => call("undo_trip_step($1, $2)", [id, was], user);
+  const closed = (from: string, until: string, car = one.car, user = one.admin, why = "maintenance", note: string | null = null) =>
+    call("block_dates($1, $2, $3, $4, $5)", [car, from, until, why, note], user).then((r) => r.rows[0].block_dates as string);
+  const open = async (user = one.admin) =>
+    (await as(user, () => db.query("select code from open_matters($1)", [one.business]))).rows.map((r) => r.code);
+  const at = async (sql: string) => (await db.query(`select (now() + interval '${sql}') as t`)).rows[0].t as string;
+
+  test("a trip from pickup to return, with all the money", async () => {
+    await change("usual_deposit = 3000");
+    const { id, code } = await confirmed();
+    await trip(id, "cash", "gcash");
+    expect(await row(id)).toMatchObject({ status: "active", returned_at: null });
+    expect((await row(id)).picked_up_at).not.toBeNull();
+    expect(await pays(id)).toEqual(expect.arrayContaining([
+      { type: "balance", method: "cash", amount: 2500 },
+      { type: "deposit", method: "gcash", amount: 3000 },
+    ]));
+    expect(await refused(() => trip(id, "cash", "gcash"))).toBe("already_done"); // a double tap
+    await back(id, { deposit: "gcash", kept: 500, why: "Scratch on the door" });
+    expect(await row(id)).toMatchObject({ status: "completed", deposit_kept: "500.00", deposit_kept_reason: "Scratch on the door" });
+    expect(await pays(id)).toHaveLength(4);
+    expect(await refused(() => back(id))).toBe("already_done");
+    expect(await freeCars()).toBe(2); // back early, so other renters can book it right away
+    expect(await open()).not.toContain(code);
+  });
+
+  test("money that isn't there yet stays open, also after the trip", async () => {
+    await change("usual_deposit = 3000");
+    const { id, code } = await confirmed();
+    await trip(id);
+    expect(await pays(id)).toHaveLength(1);
+    expect(await open()).toEqual([]);
+    await record(id, "deposit", 3000);
+    await back(id);
+    expect(await open()).toEqual([code]); // the deposit and the rest of the rent
+    await giveBack(id);
+    expect(await open()).toEqual([code]);
+    await record(id, "balance", 2500);
+    expect(await open()).toEqual([]);
+    expect(await refused(() => record(id, "deposit", 100))).toBe("already_done");
+  });
+
+  test("only a confirmed booking can start, and only a trip can end", async () => {
+    const waiting = await reserve();
+    expect(await refused(() => trip(waiting.id))).toBe("already_done");
+    expect(await refused(() => back(waiting.id))).toBe("already_done");
+    await submitted({ phone: "09170000002", car: one.car2 }).then(async ({ id }) => {
+      expect(await refused(() => trip(id))).toBe("already_done");
+      await check(id, true);
+      expect(await refused(() => back(id))).toBe("already_done");
+      expect(await refused(() => trip(id, "gateway"))).toBe("bad_method");
+      await trip(id);
+      expect(await refused(() => call("cancel_booking($1, 'Because', true)", [id]))).toBe("already_done");
+    });
+  });
+
+  test("an early pickup needs a free car", async () => {
+    const mineFirst = await confirmed({ from: await at("5 days"), to: await at("6 days") });
+    const other = await confirmed({ from: await at("2 days"), to: await at("3 days"), phone: "09170000002" });
+    expect(await refused(() => trip(mineFirst.id))).toBe("car_taken");
+    await trip(other.id);
+    await back(other.id);
+    await trip(mineFirst.id);
+    const [soon, later] = [await at("1 hour"), await at("2 hours")];
+    expect(await refused(() => closed(soon, later))).toBe("car_taken"); // busy from now on
+  });
+
+  test("one car can't be on two trips", async () => {
+    const late = await book(db, one, await at("-3 days"), await at("-1 hour"));
+    const next = await book(db, one, await at("-10 minutes"), await at("1 day"));
+    await trip(late);
+    expect(await refused(() => trip(next))).toBe("car_is_out");
+    await back(late);
+    await trip(next);
+    expect(await refused(() => undo(late, "completed"))).toBe("car_is_out");
+  });
+
+  test("a wrong tap on pickup or return can be undone", async () => {
+    const { id } = await confirmed();
+    await trip(id, "cash");
+    await undo(id, "active");
+    expect(await row(id)).toMatchObject({ status: "confirmed", picked_up_at: null });
+    expect(await pays(id)).toHaveLength(2); // payments stay
+    expect(await refused(() => undo(id, "active"))).toBe("already_done");
+    await trip(id);
+    await back(id);
+    await undo(id, "completed");
+    expect(await row(id)).toMatchObject({ status: "active", returned_at: null });
+    await back(id);
+    await reserve({ phone: "09170000002" }); // someone else took the car in the meantime
+    expect(await refused(() => undo(id, "completed"))).toBe("car_taken");
+    expect(await refused(() => undo(id, "confirmed"))).toBe("already_done");
+  });
+
+  test("a car that isn't back on time can't be booked for the next day", async () => {
+    const id = await book(db, one, await at("-3 days"), await at("-1 hour"));
+    const soon = { from: await at("3 hours"), to: await at("5 hours") };
+    const busy = async () => (await cars()).find((c) => c.id === one.car)!.busy_until.at(-1);
+    await trip(id);
+    expect(await busy()).toBeUndefined();
+    await db.query("select private.keep_late_cars()");
+    expect(await busy()).toEqual(await at("1 day"));
+    expect(await refused(() => reserve(soon))).toBe("car_taken");
+    await reserve({ from: await at("2 days"), to: await at("3 days") });
+    await db.query("select private.keep_late_cars()");
+    await back(id);
+    await reserve({ ...soon, phone: "09170000002" });
+  });
+
+  test("a late car is kept up to its next booking", async () => {
+    const id = await book(db, one, await at("-3 days"), await at("-1 hour"));
+    await book(db, one, await at("4 hours"), await at("2 days"));
+    await trip(id);
+    await db.query("select private.keep_late_cars()");
+    await db.query("select private.keep_late_cars()");
+    const { rows } = await db.query("select upper(during) as until from private.vehicle_busy where booking_id = $1", [id]);
+    expect(rows[0].until).toEqual(await at("4 hours"));
+  });
+
+  test("blocked dates can't be booked, and booked dates can't be blocked", async () => {
+    const id = await closed("2027-01-10 08:00+08", "2027-01-12 08:00+08", one.car, one.admin, "walk_in", " Mang Jose ");
+    expect((await db.query("select reason, notes from date_blocks where id = $1", [id])).rows).toEqual([{ reason: "walk_in", notes: "Mang Jose" }]);
+    expect(await refused(() => reserve())).toBe("car_taken");
+    expect(await refused(() => closed("2027-01-11", "2027-01-15"))).toBe("car_taken");
+    await reserve({ car: one.car2 });
+    expect(await refused(() => closed("2027-01-11", "2027-01-15", one.car2))).toBe("car_taken");
+    await call("unblock_dates($1)", [id]);
+    expect(await refused(() => call("unblock_dates($1)", [id]))).toBe("already_done");
+    await reserve({ phone: "09170000002" });
+  });
+
+  test("an unpaid booking whose time ran out doesn't stop a block", async () => {
+    const { id } = await reserve();
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [id]);
+    await closed("2027-01-10 08:00+08", "2027-01-12 08:00+08");
+    expect((await row(id)).status).toBe("expired");
+  });
+
+  test("blocks that make no sense are refused", async () => {
+    for (const [from, until] of [["2027-01-12", "2027-01-10"], ["2027-01-10", "2027-01-10"], ["2027-01-10", "2027-04-11"], ["2020-01-01", "2020-01-02"], ["2029-01-01", "2029-01-02"]])
+      expect(await refused(() => closed(from, until))).toBe("bad_dates");
+    expect(await refused(() => closed("2027-01-10", "2027-01-12", one.car, one.admin, "holiday"))).toBe("date_blocks_reason_check");
+    expect(await refused(() => closed("2027-01-10", "2027-01-12", one.car, one.admin, "walk_in", "x".repeat(201)))).toBe("block_notes");
+    await changeCar("archived_at = now()");
+    expect(await refused(() => closed("2027-01-10", "2027-01-12"))).toBe("car_archived");
+  });
+
+  test("other shops can't touch or see trips, blocks and lists. A locked shop can only look", async () => {
+    const two = await makeShop(db, "test-two");
+    const { id } = await confirmed();
+    const blocked = await closed("2027-03-10", "2027-03-12");
+    const tries = (user: string) => [
+      () => trip(id, null, null, user),
+      () => back(id, {}, user),
+      () => undo(id, "active", user),
+      () => call("save_booking_note($1, 'Hi')", [id], user),
+      () => closed("2027-02-10", "2027-02-12", one.car, user),
+    ];
+    const lists = async (user: string) => {
+      const results = [];
+      for (const sql of ["find_bookings($1)", "count_bookings($1)", "open_matters($1)", "monthly_income($1)"])
+        results.push((await as(user, () => db.query(`select * from ${sql}`, [one.business]))).rowCount);
+      return results;
+    };
+    for (const user of [two.owner, randomUUID()]) {
+      for (const go of tries(user)) expect(await refused(go)).toBe("not_found");
+      expect(await refused(() => call("unblock_dates($1)", [blocked], user))).toBe("already_done");
+      expect(await lists(user)).toEqual([0, 0, 0, 0]);
+    }
+    expect((await db.query("select 1 from date_blocks where id = $1", [blocked])).rowCount).toBe(1);
+    await status("locked");
+    for (const go of [...tries(one.owner), () => call("unblock_dates($1)", [blocked], one.owner)])
+      expect(await refused(go)).toBe("shop_locked");
+    expect(await lists(one.owner)).toEqual([1, 1, 0, 2]);
+    for (const sql of ["start_trip($1)", "block_dates($1, now(), now(), 'walk_in')", "find_bookings($1)", "open_matters($1)", "monthly_income($1)"])
+      expect(await refused(() => visitor(`select ${sql}`, [id]))).toContain("permission denied");
+    expect(await refused(() => as(one.owner, () => db.query("delete from date_blocks")))).toContain("permission denied");
+  });
+
+  test("the team's note stays away from the renter", async () => {
+    const { id, made } = await confirmed();
+    await call("save_booking_note($1, ' Bring the spare key ')", [id]);
+    expect((await row(id)).admin_notes).toBe("Bring the spare key");
+    expect(JSON.stringify(await mine(made.key))).not.toContain("spare key");
+    await call("save_booking_note($1, ' ')", [id]);
+    expect((await row(id)).admin_notes).toBeNull();
+    expect(await refused(() => call("save_booking_note($1, $2)", [id, "x".repeat(1001)]))).toBe("booking_notes");
+  });
+
+  test("the list finds bookings by name, number, code, car and plate", async () => {
+    await changeCar("plate_number = 'NBC 1863', name_model = 'Toyota Vios 2023'");
+    const maria = await confirmed({ name: "María Peña", phone: "09171234567" });
+    const jun = await reserve({ name: "Jun Abad", phone: "09180000001", car: one.car2 });
+    const find = async (typed = "", show: string | null = null) =>
+      (await as(one.admin, () => db.query("select customer_name from find_bookings($1, $2, $3)", [one.business, show, typed]))).rows
+        .map((r) => r.customer_name);
+    for (const typed of ["maria", "pena MARIA", "PEÑA", "0917 123 4567", "0917-123", maria.code, maria.code.slice(-4), "nbc1863", "vios 2023", "  peña  "])
+      expect([typed, await find(typed)]).toEqual([typed, ["María Peña"]]);
+    expect((await find("vios")).sort()).toEqual(["Jun Abad", "María Peña"]);
+    expect(await find("maria abad")).toEqual([]);
+    expect(await find("%")).toHaveLength(2); // only signs: nothing to look for
+    expect(await find("", "confirmed")).toEqual(["María Peña"]);
+    expect(await find("jun", "confirmed")).toEqual([]);
+    await db.query("update bookings set hold_expires_at = now() where id = $1", [jun.id]);
+    expect(await find("", "held")).toEqual([]);
+    expect(await find("", "expired")).toEqual(["Jun Abad"]);
+    const { rows } = await as(one.admin, () => db.query("select * from count_bookings($1) order by status", [one.business]));
+    expect(rows).toEqual([{ status: "confirmed", bookings: 1 }, { status: "expired", bookings: 1 }]);
+  });
+
+  test("the next pickup and the next return come first", async () => {
+    await confirmed({ name: "Second", from: "2027-02-10", to: "2027-02-11" });
+    await confirmed({ name: "First", phone: "09170000002" });
+    const { rows } = await as(one.admin, () => db.query("select customer_name from find_bookings($1, 'confirmed')", [one.business]));
+    expect(rows.map((r) => r.customer_name)).toEqual(["First", "Second"]);
+  });
+
+  test("income is what came in minus refunds, without deposits, by month in Manila", async () => {
+    await change("usual_deposit = 3000");
+    const { id } = await confirmed();
+    await trip(id, "cash", "cash");
+    const income = async () =>
+      (await as(one.admin, () => db.query("select amount::float from monthly_income($1)", [one.business]))).rows.map((r) => r.amount);
+    expect(await income()).toEqual([3000, 0]);
+    const start = "date_trunc('month', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila'";
+    await db.query(`update payments set created_at = ${start} - interval '1 second' where type = 'reservation_fee'`);
+    expect(await income()).toEqual([2500, 500]);
+    await db.query(`update payments set created_at = ${start} where type = 'reservation_fee'`);
+    await db.query("insert into payments (booking_id, type, method, amount) values ($1, 'refund', 'cash', 400)", [id]);
+    expect(await income()).toEqual([2600, 0]);
+  });
 });
 
 test("two renters reserving the same car at the same moment: only one gets it", () =>
@@ -1271,5 +1509,36 @@ test("two people record the same payment at the same moment: it counts once", ()
       const pay = `record_payment('${id}', 'balance', 'cash', 1500)`;
       expect(reasons(await race(as(shop.owner, pay), as(shop.admin, pay)))).toEqual(["already_done"]);
       await c.query("delete from bookings where business_id = $1", [shop.business]);
+    }
+  }));
+
+test("two people tap pickup at the same moment: it happens once", () =>
+  withSavedShop(async (c, shop) => {
+    const as = (user: string, sql: string) =>
+      `select set_config('request.jwt.claims', '${JSON.stringify({ sub: user, role: "authenticated" })}', false); select ${sql}`;
+    for (let i = 0; i < 10; i++) {
+      const id = await book(c, shop, "2027-01-10 08:00+08", "2027-01-12 08:00+08");
+      const go = `start_trip('${id}', 'cash')`;
+      expect(reasons(await race(as(shop.owner, go), as(shop.admin, go)))).toEqual(["already_done"]);
+      const { rows } = await c.query("select count(*)::int as paid from payments where booking_id = $1", [id]);
+      expect(rows).toEqual([{ paid: 1 }]);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
+    }
+  }));
+
+test("the shop blocks dates while a renter reserves them: only one gets the car", () =>
+  withSavedShop(async (c, shop) => {
+    const { rows } = await c.query("select slug from businesses where id = $1", [shop.business]);
+    const claims = JSON.stringify({ sub: shop.owner, role: "authenticated" });
+    for (let i = 0; i < 15; i++) {
+      const results = await race(
+        `select reserve_car('${rows[0].slug}', '${shop.car}', now() + interval '1 day', now() + interval '2 days', 'self_drive',
+                            'in_town', 'Davao City', 'Renter', '09170000001')`,
+        `select set_config('request.jwt.claims', '${claims}', false);
+         select block_dates('${shop.car}', now() + interval '30 hours', now() + interval '3 days', 'maintenance')`,
+      );
+      expect(reasons(results)).toEqual(["car_taken"]);
+      await c.query("delete from bookings where business_id = $1", [shop.business]);
+      await c.query("delete from date_blocks where business_id = $1", [shop.business]);
     }
   }));

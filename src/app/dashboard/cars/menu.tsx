@@ -39,6 +39,11 @@ export function CarMenu({ car, onClose, onDone }: { car: Car; onClose: () => voi
         <Link href={`/dashboard/cars/new/details?like=${car.id}`} onClick={close} className={row}>
           Add another like this
         </Link>
+        {!car.archived_at && (
+          <Link href={`/dashboard/calendar/block?car=${car.id}`} onClick={close} className={row}>
+            Block dates
+          </Link>
+        )}
         <ArchiveForm
           car={car}
           onDone={(text) => {

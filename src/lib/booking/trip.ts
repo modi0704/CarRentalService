@@ -8,6 +8,9 @@ export type Trip = {
   scope: "in_town" | "out_of_town";
 };
 
+/** Only when. Also used for blocked dates. */
+export type Dates = Pick<Trip, "pickup" | "back">;
+
 export const drives = { self_drive: "Self-drive", with_driver: "With driver" } as const;
 export const scopes = { in_town: "In town", out_of_town: "Out of town" } as const;
 
@@ -17,24 +20,24 @@ const maxDaysAhead = 365;
 const minHoursAhead = 2;
 
 const hour = 3_600_000;
-const span = (trip: Pick<Trip, "pickup" | "back">) => +fromManila(trip.back) - +fromManila(trip.pickup);
+const span = (trip: Dates) => +fromManila(trip.back) - +fromManila(trip.pickup);
 
 /** Every started 24 hours is one day. */
-export const tripDays = (trip: Pick<Trip, "pickup" | "back">) => Math.ceil(span(trip) / (24 * hour));
+export const tripDays = (trip: Dates) => Math.ceil(span(trip) / (24 * hour));
 
 export const lastDay = (now: Date) => addDays(toManila(now).slice(0, 10), maxDaysAhead);
 
 /** Too close to pickup to book here. The renter has to message the shop. */
 export const isTooSoon = (trip: Trip, now: Date) => +fromManila(trip.pickup) < +now + minHoursAhead * hour;
 
-export function datesProblem(trip: Pick<Trip, "pickup" | "back">, now: Date) {
-  if (trip.pickup < toManila(now)) return "This pickup time has passed.";
-  if (trip.back <= trip.pickup) return "The return must be after the pickup.";
-  if (tripDays(trip) > maxDays) return `You can book up to ${maxDays} days at a time.`;
-  if (trip.pickup.slice(0, 10) > lastDay(now)) return "You can book up to a year ahead.";
+export function datesProblem(trip: Dates, now: Date) {
+  if (trip.pickup < toManila(now)) return "This time has passed. Choose a later one.";
+  if (trip.back <= trip.pickup) return "The last day must be after the first.";
+  if (tripDays(trip) > maxDays) return `Choose ${maxDays} days or less.`;
+  if (trip.pickup.slice(0, 10) > lastDay(now)) return "Choose a day within a year from now.";
 }
 
-const isClock = (value: string | null): value is string =>
+export const isClock = (value: string | null): value is string =>
   !!value && /^\d{4}-\d\d-\d\dT\d\d:[03]0$/.test(value) && toManila(fromManila(value)) === value;
 const isKey = <T extends string>(options: Record<T, string>, value: string | null): value is T =>
   value !== null && Object.hasOwn(options, value);
@@ -72,10 +75,10 @@ export const tripQuery = (trip: Trip) =>
 
 // Is the car free? ---------------------------------------------------------------
 
-type Busy = { from: string; until: string };
+export type Busy = { from: string; until: string };
 
 /** When the car is free again, or undefined when it's free for the whole trip. */
-export const busyUntil = (busy: Busy[], trip: Pick<Trip, "pickup" | "back">) =>
+export const busyUntil = (busy: Busy[], trip: Dates) =>
   busy.findLast((time) => time.from < trip.back && time.until > trip.pickup)?.until;
 
 /** What stands in the way of reserving, if anything. */

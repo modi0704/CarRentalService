@@ -1,57 +1,74 @@
 "use client";
 
 import { useId, useState } from "react";
-import { SmallIcon } from "@/components/small-icon";
-import { FieldNote } from "@/components/field";
-import { usePopUp } from "@/components/pop-up";
-import { busyUntil, datesProblem, isFullDay, lastDay, tripDays, type Trip } from "@/lib/booking/trip";
-import type { RenterCar } from "@/lib/booking/shop";
-import { addDays, formatDate, formatDateTime, formatTime, fromManila, toManila } from "@/lib/date";
+import { busyUntil, datesProblem, isFullDay, lastDay, tripDays, type Busy, type Dates } from "@/lib/booking/trip";
+import {
+  daysOf,
+  formatDate,
+  formatDateTime,
+  formatMonth,
+  formatTime,
+  fromManila,
+  moveMonth,
+  toManila,
+  weekday,
+  weekdays,
+} from "@/lib/date";
+import { FieldNote } from "./field";
+import { usePopUp } from "./pop-up";
+import { SmallIcon } from "./small-icon";
 
-type Dates = Pick<Trip, "pickup" | "back">;
+/** The same calendar picks a renter's trip and the dates a shop blocks. */
+export const wording = {
+  trip: {
+    title: "Pickup and return",
+    from: "Pickup",
+    until: "Return",
+    next: "Now choose the day you return the car.",
+    hint: "Every 24 hours is 1 day.",
+    taken: "Already booked on these dates.",
+  },
+  block: {
+    title: "Block dates",
+    from: "From",
+    until: "Until",
+    next: "Now choose the last day.",
+    hint: "Renters can't book the car in this time.",
+    taken: "Already booked or blocked on these dates.",
+  },
+};
 
 const allTimes = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
-const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayText = (day: string) => formatDate(fromManila(`${day}T00:00`));
-const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
-const monthStart = (month: string) => new Date(`${month}-01T00:00Z`);
-const moveMonth = (month: string, by: number) => {
-  const date = monthStart(month);
-  date.setUTCMonth(date.getUTCMonth() + by);
-  return date.toISOString().slice(0, 7);
-};
-const daysOf = (month: string) => {
-  const days: string[] = [];
-  for (let day = `${month}-01`; day.startsWith(month); day = addDays(day, 1)) days.push(day);
-  return days;
-};
-
-/** Pickup and return in one calendar: tap the first day, then the last day. */
+/** Both dates in one calendar: tap the first day, then the last day. */
 export function DatePicker({
-  trip,
+  dates: start,
+  kind = "trip",
   now,
   busy = [],
   onDone,
   onClose,
 }: {
-  trip: Trip;
+  dates: Dates;
+  kind?: keyof typeof wording;
   now: Date;
   /** Booked times, when it's about one car. */
-  busy?: RenterCar["busy"];
+  busy?: Busy[];
   onDone: (dates: Dates) => void;
   onClose: () => void;
 }) {
   const box = usePopUp({ openNow: true });
   const title = useId();
+  const say = wording[kind];
   const clock = toManila(now);
   const today = clock.slice(0, 10);
   const last = lastDay(now);
 
-  const [pickupDay, setPickupDay] = useState(trip.pickup.slice(0, 10));
-  const [backDay, setBackDay] = useState<string | undefined>(trip.back.slice(0, 10));
-  const [pickupTime, setPickupTime] = useState(trip.pickup.slice(11));
-  const [backTime, setBackTime] = useState(trip.back.slice(11));
+  const [pickupDay, setPickupDay] = useState(start.pickup.slice(0, 10));
+  const [backDay, setBackDay] = useState<string | undefined>(start.back.slice(0, 10));
+  const [pickupTime, setPickupTime] = useState(start.pickup.slice(11));
+  const [backTime, setBackTime] = useState(start.back.slice(11));
   const [month, setMonth] = useState(pickupDay.slice(0, 7));
 
   // Only times that are possible. If the chosen one isn't anymore, take one that is.
@@ -67,17 +84,17 @@ export function DatePicker({
   const problem =
     dates &&
     (datesProblem(dates, now) ??
-      (taken && `Already booked on these dates. Free again on ${formatDateTime(fromManila(taken))}.`));
+      (taken && `${say.taken} Free again on ${formatDateTime(fromManila(taken))}.`));
 
   const days = dates && !problem ? tripDays(dates) : 0;
   // A return just past the full day costs a whole day more. Say so.
   const cheaper = dates && days > 1 ? toManila(new Date(+fromManila(dates.pickup) + (days - 1) * 86_400_000)) : undefined;
   const late = cheaper ? +fromManila(dates!.back) - +fromManila(cheaper) : Infinity;
   const hint = !dates
-    ? "Now choose the day you return the car."
-    : cheaper && late <= 3 * 3_600_000
+    ? say.next
+    : kind === "trip" && cheaper && late <= 3 * 3_600_000
       ? `Return by ${formatTime(fromManila(cheaper))} to pay for ${days - 1} ${days === 2 ? "day" : "days"} only.`
-      : "Every 24 hours is 1 day.";
+      : say.hint;
 
   const canPick = (day: string) =>
     day <= last && !isFullDay(busy, day) && (day > today || (day === today && `${day}T23:30` >= clock));
@@ -119,7 +136,7 @@ export function DatePicker({
       <div className="px-4 pt-3 sm:px-5">
         <div className="flex items-center justify-between">
           <h2 id={title} className="text-section">
-            Pickup and return
+            {say.title}
           </h2>
           <button
             type="button"
@@ -132,14 +149,14 @@ export function DatePicker({
         </div>
         <div className="mt-1 grid grid-cols-2 gap-3">
           <div>
-            <p className="text-small text-grey">Pickup</p>
+            <p className="text-small text-grey">{say.from}</p>
             <p className="font-semibold">{dayText(pickupDay)}</p>
-            {time("Pickup", from, pickupTimes, setPickupTime)}
+            {time(say.from, from, pickupTimes, setPickupTime)}
           </div>
           <div>
-            <p className="text-small text-grey">Return</p>
+            <p className="text-small text-grey">{say.until}</p>
             <p className={backDay ? "font-semibold" : "text-grey"}>{backDay ? dayText(backDay) : "Choose a day"}</p>
-            {time("Return", backDay && until, backTimes, setBackTime)}
+            {time(say.until, backDay && until, backTimes, setBackTime)}
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between">
@@ -153,7 +170,7 @@ export function DatePicker({
             <SmallIcon name="next" className="size-4 rotate-180" />
           </button>
           <h3 aria-live="polite" className="font-bold">
-            {monthName.format(monthStart(month))}
+            {formatMonth(month)}
           </h3>
           <button
             type="button"
@@ -178,7 +195,7 @@ export function DatePicker({
             return (
               <span
                 key={day}
-                style={i ? undefined : { gridColumnStart: monthStart(month).getUTCDay() + 1 }}
+                style={i ? undefined : { gridColumnStart: weekday(day) + 1 }}
                 className={`${inside ? "bg-brand-soft" : ""} ${day === pickupDay ? "rounded-l-field" : ""} ${day === backDay ? "rounded-r-field" : ""}`}
               >
                 <button
