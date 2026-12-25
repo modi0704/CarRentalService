@@ -10,6 +10,8 @@ import { removePictures, uploadPicture } from "../supabase/files";
 import { createClient } from "../supabase/server";
 import type { Database } from "../supabase/types";
 import {
+  branchSchema,
+  colorsSchema,
   createShopSchema,
   detailsSchema,
   inviteSchema,
@@ -23,6 +25,7 @@ import { getShop, pictureUrl } from "./shop";
 // The database decides who may do what. These actions only explain a refusal.
 
 const cantChange = "Only the shop owner can change this.";
+const notInPlan = "This comes with the Premium plan.";
 
 /** Errors about the shop's link. They belong under the link field. */
 function slugError(error: PostgrestError) {
@@ -110,6 +113,59 @@ export async function saveRules(_: FormState, form: FormData): Promise<FormState
   });
   if (refused) return { typed, problem: cantChange };
   return error ? { typed, problem: explain(error) } : { savedAt: Date.now() };
+}
+
+export async function saveColors(_: FormState, form: FormData): Promise<FormState> {
+  const typed = typedIn(form, Object.keys(colorsSchema.shape));
+  const input = colorsSchema.safeParse(typed);
+  if (!input.success) return { typed, errors: fieldErrors(input.error) };
+
+  const { error, refused } = await change(input.data);
+  if (refused) return { typed, problem: cantChange };
+  if (error) return { typed, problem: error.message === "not_in_plan" ? notInPlan : explain(error) };
+  return { savedAt: Date.now() };
+}
+
+/** Adds a branch, or changes the one with this id. Also moves the cars that were ticked or unticked. */
+export async function saveBranch(_: FormState, form: FormData): Promise<FormState> {
+  const typed = typedIn(form, Object.keys(branchSchema.shape));
+  const input = branchSchema.safeParse(typed);
+  if (!input.success) return { typed, errors: fieldErrors(input.error) };
+
+  const ids = z.array(z.uuid());
+  const [cars_in, cars_out] = ["in", "out"].map((key) => ids.parse(form.getAll(key)));
+  const id = text(form, "id") || undefined;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_branch", {
+    branch: id,
+    branch_name: input.data.name,
+    branch_address: input.data.address ?? undefined,
+    cars_in,
+    cars_out,
+  });
+  if (error) {
+    if (error.message.includes("branches_name")) return { typed, errors: { name: "You already have a branch with this name." } };
+    const problem = {
+      not_allowed: cantChange,
+      not_in_plan: notInPlan,
+      not_found: "This branch was removed.",
+      too_many_branches: "You have 50 branches. That's the most you can add.",
+    }[error.message];
+    return { typed, problem: problem ?? explain(error) };
+  }
+  revalidatePath("/dashboard", "layout");
+  if (!id) redirect("/dashboard/more/branches");
+  return { savedAt: Date.now() };
+}
+
+/** Its cars stay, without a branch. */
+export async function removeBranch(form: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("branches").delete().eq("id", text(form, "id")).select("id");
+  if (error) return { problem: explain(error) };
+  if (!data.length) return { problem: cantChange };
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/more/branches");
 }
 
 type PictureResult = { problem: string } | { url: string | null };

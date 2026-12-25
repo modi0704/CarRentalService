@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { Category, Fuel, Transmission } from "../cars/models";
 import { toManila } from "../date";
 import { publicUrl, smallCopy } from "../supabase/files";
+import { lookOf } from "../shop/look";
 import { publicClient } from "../supabase/public";
 import { bookingCookie } from "./cookie";
 import type { Payment } from "./money";
@@ -15,11 +16,24 @@ const photosOf = (paths: string[]) =>
     small: publicUrl("vehicle-photos", smallCopy(path)),
   }));
 
+const isSlug = (text: string) => /^[a-z0-9-]{3,40}$/i.test(text);
+const loadShop = cache(async (slug: string) => (await publicClient()).rpc("shop_page", { shop_slug: slug }));
+
+/** Colors and icon for around the page. Never stops the page: that one says what is wrong. */
+export async function getShopLook(slug: string) {
+  const [shop] = (isSlug(slug) && (await loadShop(slug)).data) || [];
+  if (!shop?.own_look) return {};
+  return {
+    look: lookOf(shop.brand_color, shop.brand_button_color),
+    icon: shop.logo_url ? publicUrl("shop-assets", shop.logo_url) : undefined,
+  };
+}
+
 /** The shop behind a booking page, with only what renters may see. */
 export const getShopPage = cache(async (slug: string) => {
-  if (!/^[a-z0-9-]{3,40}$/i.test(slug)) notFound();
+  if (!isSlug(slug)) notFound();
   if (slug !== slug.toLowerCase()) redirect(`/${slug.toLowerCase()}`);
-  const { data, error } = await (await publicClient()).rpc("shop_page", { shop_slug: slug });
+  const { data, error } = await loadShop(slug);
   if (error) throw new Error(`Could not load the shop: ${error.message}`);
   if (!data.length) notFound();
   const [shop] = data;
@@ -47,6 +61,8 @@ export const getShopCars = cache(async (slug: string) => {
     with_driver_rate: car.with_driver_rate as number | null,
     sample_picture: car.sample_picture as string | null,
     features_notes: car.features_notes as string | null,
+    branch_name: car.branch_name as string | null,
+    branch_address: car.branch_address as string | null,
     photos: photosOf(photo_paths),
     /** When the car can't be booked, in Manila time. */
     busy: busy_from.map((from, i) => ({ from: toManila(new Date(from)), until: toManila(new Date(busy_until[i])) })),
@@ -78,6 +94,8 @@ export async function getMyBooking(slug: string) {
     ...booking,
     category: booking.category as Category,
     sample_picture: booking.sample_picture as string | null,
+    branch_name: booking.branch_name as string | null,
+    branch_address: booking.branch_address as string | null,
     refund_until: booking.refund_until as string | null,
     receipt_sent_at: booking.receipt_sent_at as string | null,
     receipt_checked_at: booking.receipt_checked_at as string | null,

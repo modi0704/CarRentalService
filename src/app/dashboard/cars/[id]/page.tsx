@@ -5,6 +5,7 @@ import { CarBadge } from "@/components/car-badge";
 import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
 import { getCar } from "@/lib/cars/cars";
+import { getBranches } from "@/lib/shop/branches";
 import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../page-frame";
 import { Section } from "../../settings-form";
@@ -22,14 +23,14 @@ async function CarStatus({ params }: Pick<Props, "params">) {
   const car = await getCar((await params).id);
   return (
     <span className="flex flex-wrap items-center gap-3">
-      {car.plate_number}
+      {[car.plate_number, car.branch?.name].filter(Boolean).join(" · ")}
       <CarBadge car={car} />
     </span>
   );
 }
 
 async function OneCar({ params, searchParams }: Props) {
-  const car = await getCar((await params).id);
+  const [car, shop, branches] = await Promise.all([getCar((await params).id), getShop(), getBranches()]);
   const justAdded = (await searchParams).added !== undefined && !car.archived_at;
   return (
     <div className="max-w-2xl space-y-4">
@@ -44,7 +45,7 @@ async function OneCar({ params, searchParams }: Props) {
         </div>
       )}
       <Photos car={car} />
-      <CarForm key={car.id} id={car.id} car={car} usualDeposit={(await getShop()).usual_deposit} />
+      <CarForm key={car.id} id={car.id} car={car} usualDeposit={shop.usual_deposit} branches={branches} />
       <Section title={car.archived_at ? "This car is archived" : "Not renting this car out anymore?"}>
         <ArchiveForm car={car} />
       </Section>

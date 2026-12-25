@@ -33,9 +33,14 @@ export async function saveCar(_: FormState, form: FormData): Promise<FormState> 
   const input = carSchema.safeParse(typed);
   if (!input.success) return { typed, errors: fieldErrors(input.error) };
 
-  // The deposit isn't on the form while the shop asks for none. What the car had stays.
-  const { security_deposit, ...rest } = input.data;
-  const car = form.has("security_deposit") ? { ...rest, security_deposit } : rest;
+  // Not on the form: the deposit while the shop asks for none, and the branch while there
+  // are none. What the car had stays.
+  const { security_deposit, branch_id, ...rest } = input.data;
+  const car = {
+    ...rest,
+    ...(form.has("security_deposit") && { security_deposit }),
+    ...(form.has("branch_id") && { branch_id }),
+  };
 
   const id = text(form, "id");
   let added = "";
@@ -58,6 +63,7 @@ export async function saveCar(_: FormState, form: FormData): Promise<FormState> 
 
   if (failed) {
     if (failed.message.includes("vehicles_plate")) return { typed, errors: { plate_number: samePlate } };
+    if (failed.message.includes("branch_id")) return { typed, errors: { branch_id: "This branch was removed. Choose another one." } };
     if (failed.message === "car_limit")
       return { typed, problem: "You've used all the cars in your plan. Archive a car you don't use, then try again." };
     if (failed.message.includes("row-level security")) return { typed, problem: cantChange };

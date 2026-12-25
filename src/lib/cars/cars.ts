@@ -8,7 +8,7 @@ import { publicUrl, smallCopy } from "../supabase/files";
 import { createClient } from "../supabase/server";
 import type { Database } from "../supabase/types";
 
-type Row = Database["public"]["Tables"]["vehicles"]["Row"];
+type Row = Database["public"]["Tables"]["vehicles"]["Row"] & { branch: { id: string; name: string } | null };
 
 const withPhotos = (car: Row) => ({
   ...car,
@@ -26,7 +26,7 @@ export const getCars = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vehicles")
-    .select("*")
+    .select("*, branch:branches(id, name)")
     .eq("business_id", shop.id)
     .order("name_model")
     .order("created_at");

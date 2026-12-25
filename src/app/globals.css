@@ -33,6 +33,9 @@
   --color-button: #ffcb2e;
   --color-button-pressed: #f5b800;
   --color-button-text: #12235a;
+  /* The small bars of "Step 1 of 3", on the brand color */
+  --color-step: #ffcb2e;
+  --color-step-left: #1d3a8f;
 
   --text-*: initial;
   --text-title: 1.75rem;

@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getUser, isSuperAdmin } from "../auth/user";
+import type { Features } from "../billing/plans";
 import { publicUrl } from "../supabase/files";
 import { createClient } from "../supabase/server";
 
@@ -16,7 +17,7 @@ export const getShop = cache(async () => {
         subscription:subscriptions!inner(status, trial_ends_at, current_period_end, grace_ends_at, next_period_paid,
           billing_cycle, extra_vehicles, locked_plan_id, locked_price_monthly, lock_reason,
           pending_plan_id, pending_billing_cycle, pending_extra_vehicles,
-          plan:plans!subscriptions_plan_id_fkey!inner(id, name, max_admin_users, vehicle_limit)))`,
+          plan:plans!subscriptions_plan_id_fkey!inner(id, name, max_admin_users, vehicle_limit, features)))`,
     )
     .eq("user_id", user.id)
     .limit(1)
@@ -26,6 +27,8 @@ export const getShop = cache(async () => {
   return {
     ...data.shop,
     isOwner: data.role === "owner",
+    /** What comes with its plan. The database has the last word. */
+    has: data.shop.subscription.plan.features as Features,
     /** Locked and cancelled shops can only look. */
     canChange: !["locked", "cancelled"].includes(data.shop.subscription.status),
   };

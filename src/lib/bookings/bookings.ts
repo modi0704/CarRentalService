@@ -18,7 +18,7 @@ const columns = `id, code, status, hold_expires_at, customer_name, customer_phon
   base_rent_total, surcharge_total, grand_total, security_deposit, reservation_fee, refund_until,
   paid_with, receipt_sent_at, receipt_checked_at, id_photo_path, cancelled_at, cancelled_by, cancelled_reason,
   refund_due, deposit_kept, deposit_kept_reason, deposit_returned_at, admin_notes, created_at,
-  car:vehicles!inner(id, name_model, plate_number, category, sample_picture, photo_paths),
+  car:vehicles!inner(id, name_model, plate_number, category, sample_picture, photo_paths, branch:branches(name)),
   payments(id, type, method, amount, created_at)`;
 
 const all = (supabase: Client, shop: Shop) => supabase.from("bookings").select(columns).eq("business_id", shop.id);

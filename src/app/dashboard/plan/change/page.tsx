@@ -8,7 +8,7 @@ import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
 import { changePlanLater, payForPlan } from "@/lib/billing/actions";
 import { getPlanNow, getQuote, type Quote } from "@/lib/billing/billing";
-import { extraNeeded, extraPrice, ownPrice, people, per, planPrice, room } from "@/lib/billing/plans";
+import { extraNeeded, extraPrice, features, featuresOf, ownPrice, people, per, planPrice, room } from "@/lib/billing/plans";
 import { getCarUse } from "@/lib/cars/cars";
 import { formatDate } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
@@ -53,6 +53,7 @@ async function Change({ searchParams }: Pick<Props, "searchParams">) {
   const same = (as: typeof now) => plan === as.plan && cycle === as.cycle && extra === as.extra;
   const until = subscription.current_period_end;
   const fields = { plan: plan.id, cycle, extra };
+  const lost = featuresOf(now.plan).filter((key) => !featuresOf(plan).includes(key));
 
   const when = (quote: Quote) => {
     const then = `${formatPeso(quote.from_then)} a ${per[cycle]}`;
@@ -79,6 +80,17 @@ async function Change({ searchParams }: Pick<Props, "searchParams">) {
         <p className="mt-1 text-grey">
           {room(plan.vehicle_limit === null ? null : plan.vehicle_limit + extra)}. {people(plan.max_admin_users)}.
         </p>
+        {lost.length > 0 && (
+          <div className="mt-3 rounded-field bg-page p-3.5">
+            <p className="font-semibold">You have this now, but not with {plan.name}:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {lost.map((key) => (
+                <li key={key}>{features[key]}</li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-row text-grey">Nothing is deleted. It comes back if you change your plan again.</p>
+          </div>
+        )}
       </section>
       <Choose
         plan={plan.id}

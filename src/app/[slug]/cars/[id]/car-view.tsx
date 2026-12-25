@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { useNewest } from "@/components/newest";
 import { SmallIcon } from "@/components/small-icon";
+import { branchText } from "@/lib/booking/branch";
 import type { RenterCar, ShopPage } from "@/lib/booking/shop";
 import { carState, quote, tripQuery } from "@/lib/booking/trip";
 import { formatPeso } from "@/lib/money";
@@ -43,6 +44,12 @@ export function CarView({ shop, car, now }: { shop: ShopPage; car: RenterCar; no
             <h1 className="mb-2 text-title break-words">{car.name_model}</h1>
             <CarFacts car={car} />
           </div>
+          {car.branch_name && (
+            <section>
+              <h2 className="text-card">Pick up at</h2>
+              <p className="mt-1 break-words text-grey">{branchText(car)}</p>
+            </section>
+          )}
           {car.features_notes && (
             <section>
               <h2 className="text-card">Good to know</h2>

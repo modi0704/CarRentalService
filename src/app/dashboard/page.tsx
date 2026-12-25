@@ -59,13 +59,14 @@ const shortcuts = [
   ["/dashboard/calendar", "calendar", "Calendar"],
   ["/dashboard/cars", "cars", "Cars"],
   ["/dashboard/calendar/block", "block-dates", "Block dates"],
+  ["/dashboard/reports", "reports", "Reports"],
   ["/dashboard/more/team", "team", "Team"],
   ["/dashboard/plan", "plan", "Plan"],
   ["/dashboard/more", "settings", "Settings"],
 ];
 
 const Shortcuts = () => (
-  <ul className="grid grid-cols-4 gap-1 rounded-card border border-line bg-white p-2 sm:grid-cols-7 sm:p-3">
+  <ul className="grid grid-cols-4 gap-1 rounded-card border border-line bg-white p-2 sm:grid-cols-8 sm:p-3">
     {shortcuts.map(([href, icon, label]) => (
       <li key={href}>
         <Link
@@ -107,6 +108,7 @@ async function TodayList() {
                     <span className="block truncate font-semibold">{one.customer_name}</span>
                     <span className="block truncate text-row text-grey">
                       {back ? "Return" : "Pickup"}, {one.car.name_model}
+                      {one.car.branch && ` · ${one.car.branch.name}`}
                     </span>
                     {one.late && (
                       <span className="block text-row text-red">
@@ -136,6 +138,12 @@ async function Income() {
       <p className="mt-1 text-row text-grey">
         {formatMonth(before.month.slice(0, 7))}: {formatPeso(before.amount)}. Deposits aren&apos;t counted.
       </p>
+      <Link
+        href="/dashboard/reports"
+        className="-mb-2 inline-flex min-h-11 items-center text-row font-bold text-blue-700 underline-offset-4 hover:underline"
+      >
+        See reports
+      </Link>
     </section>
   );
 }

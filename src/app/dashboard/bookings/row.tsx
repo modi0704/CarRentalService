@@ -14,6 +14,7 @@ export function BookingRow({ booking }: { booking: Booking }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{booking.customer_name}</span>
           <span className="block truncate text-row text-grey">{car.name_model}</span>
+          {car.branch && <span className="block truncate text-row text-grey">{car.branch.name}</span>}
           <span className="block text-row text-grey">{tripDates(booking)}</span>
           {late && (
             <span className="block text-row font-semibold text-red">

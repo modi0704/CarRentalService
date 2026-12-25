@@ -10,6 +10,7 @@ import { Loading } from "@/components/loading";
 import { Newest } from "@/components/newest";
 import { Notice } from "@/components/notice";
 import { moneyOf } from "@/lib/booking/money";
+import { branchText } from "@/lib/booking/branch";
 import { getMyBooking, getShopPage, type MyBooking, type ShopPage } from "@/lib/booking/shop";
 import { drives, scopes } from "@/lib/booking/trip";
 import { formatDateTime } from "@/lib/date";
@@ -130,7 +131,7 @@ async function Booking({ params }: Pick<Props, "params">) {
         <div className="mx-auto max-w-160 px-4 pt-6 pb-16 sm:px-6">
           <BookingBadge status={status} />
           <h1 className="mt-3 text-title">{title}</h1>
-          <p className="mt-1 opacity-85">{text}</p>
+          <p className="mt-1">{text}</p>
         </div>
       </div>
       <div className="mx-auto -mt-10 max-w-160 space-y-4 px-4 sm:px-6">
@@ -199,6 +200,8 @@ async function Booking({ params }: Pick<Props, "params">) {
               Return: when(booking.return_at),
               Trip: `${drives[booking.drive_option]}, ${scopes[booking.trip_scope].toLowerCase()}`,
               "Going to": booking.destination,
+              // A car can move later, so only while the renter still has to go there.
+              "Pick up at": over || status === "completed" ? "" : branchText(booking),
             }}
           />
         </section>
@@ -255,7 +258,7 @@ export default function Page({ params }: Props) {
       >
         <Booking params={params} />
       </Suspense>
-      <Footer />
+      <Footer params={params} />
     </main>
   );
 }

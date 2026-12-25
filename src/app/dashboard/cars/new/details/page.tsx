@@ -7,6 +7,7 @@ import { Notice } from "@/components/notice";
 import { Steps } from "@/components/steps";
 import { getCar, getCarUse } from "@/lib/cars/cars";
 import { findModel } from "@/lib/cars/models";
+import { getBranches } from "@/lib/shop/branches";
 import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../../page-frame";
 import { CarForm, type CarValues } from "../../car-form";
@@ -50,7 +51,7 @@ async function Details({ searchParams }: { searchParams: Search }) {
           </section>
         )
       )}
-      <CarForm car={values} sample={model?.id} usualDeposit={shop.usual_deposit} />
+      <CarForm car={values} sample={model?.id} usualDeposit={shop.usual_deposit} branches={await getBranches()} />
     </div>
   );
 }

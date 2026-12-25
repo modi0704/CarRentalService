@@ -11,6 +11,7 @@ import { Notice } from "@/components/notice";
 import { SmallIcon } from "@/components/small-icon";
 import { Steps } from "@/components/steps";
 import { reserveCar } from "@/lib/booking/actions";
+import { branchText } from "@/lib/booking/branch";
 import { destinationSchema, renterSchema } from "@/lib/booking/schemas";
 import type { RenterCar, ShopPage } from "@/lib/booking/shop";
 import { carState, drives, payBefore, priceKey, quote, refundUntil, scopes, tripQuery } from "@/lib/booking/trip";
@@ -129,7 +130,7 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
       <CarPicture car={car} className="h-18 w-28 rounded-field" />
       <div className="min-w-0">
         <p className="text-card break-words">{car.name_model}</p>
-        <p className="text-row text-grey">{shop.name}</p>
+        <p className="text-row break-words text-grey">{[shop.name, car.branch_name].filter(Boolean).join(", ")}</p>
       </div>
     </div>
   );
@@ -215,6 +216,7 @@ export function BookForm({ shop, car, now }: { shop: ShopPage; car: RenterCar; n
                   Return: formatDateTime(fromManila(trip.back)),
                   Trip: `${drives[trip.drive]}, ${scopes[trip.scope].toLowerCase()}`,
                   "Going to": renter.destination,
+                  "Pick up at": branchText(car),
                 }}
               />
             </Card>

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Field } from "@/components/field";
 import { PictureField } from "@/components/picture-field";
 import { saveDetails } from "@/lib/shop/actions";
+import { cantSave } from "@/lib/shop/can-save";
 import type { Shop } from "@/lib/shop/shop";
 import { Section, SettingsForm } from "../../settings-form";
 
@@ -11,9 +12,9 @@ export function DetailsForm({ shop, logo, host }: { shop: Shop; logo: string | n
   const [state, action] = useActionState(saveDetails, {});
   const { typed, errors } = state;
   return (
-    <SettingsForm state={state} action={action} viewOnly={!shop.isOwner}>
+    <SettingsForm state={state} action={action} viewOnly={cantSave(shop)}>
       <Section>
-        <PictureField kind="logo_url" label="Logo" hint="Optional. A square picture looks best." url={logo} disabled={!shop.isOwner} />
+        <PictureField kind="logo_url" label="Logo" hint="Optional. A square picture looks best." url={logo} disabled={!!cantSave(shop)} />
         <Field label="Shop name" name="name" maxLength={80} defaultValue={typed?.name ?? shop.name} error={errors?.name} />
         <Field label="City" name="city" maxLength={80} defaultValue={typed?.city ?? shop.base_city ?? ""} error={errors?.city} />
         <Field

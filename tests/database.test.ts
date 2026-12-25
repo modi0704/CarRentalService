@@ -98,6 +98,7 @@ describe("each shop only sees its own data", () => {
     one = await makeShop(db, "test-one");
     const two = await makeShop(db, "test-two");
     for (const shop of [one, two]) {
+      await db.query("update subscriptions set plan_id = 'premium' where business_id = $1", [shop.business]); // has everything
       const id = await book(db, shop, "2027-01-10 08:00+08", "2027-01-12 08:00+08");
       await block(db, shop, "2027-02-10 08:00+08", "2027-02-12 08:00+08");
       await db.query("insert into payments (booking_id, type, method, amount) values ($1, 'balance', 'cash', 100)", [id]);
@@ -147,7 +148,8 @@ describe("each shop only sees its own data", () => {
       "delete from bookings",
       "delete from businesses",
       "update subscriptions set plan_id = 'premium'",
-      "update businesses set brand_color = '#000000'",
+      "update businesses set created_at = now()",
+      "insert into branches (business_id, name) select id, 'New' from businesses",
       "update memberships set role = 'owner'",
       `insert into memberships values ('${one.admin}', '${one.business}', 'owner')`,
       `insert into invites (business_id, email) values ('${one.business}', 'x@test.local')`,

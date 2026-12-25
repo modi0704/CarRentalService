@@ -28,13 +28,13 @@ export function CarList({ cars }: { cars: Car[] }) {
 
   const count = (key: Filter) => cars.filter((car) => inFilter(car, key)).length;
   const chips = (Object.keys(filters) as Filter[]).filter((key) => key === "all" || key === filter || count(key));
-  const shown = cars.filter((car) => inFilter(car, filter) && matches(`${car.name_model} ${car.plate_number ?? ""}`, typed));
+  const shown = cars.filter((car) => inFilter(car, filter) && matches(`${car.name_model} ${car.plate_number ?? ""} ${car.branch?.name ?? ""}`, typed));
 
   return (
     <section className="rounded-card border border-line bg-white">
       <h2 className="sr-only">Your cars</h2>
       <div className="space-y-3 p-4 sm:p-5">
-        {cars.length > 5 && <SearchBox label="Search by name or plate" value={typed} onChange={setTyped} />}
+        {cars.length > 5 && <SearchBox label={cars.some((car) => car.branch) ? "Search name, plate or branch" : "Search by name or plate"} value={typed} onChange={setTyped} />}
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-5 sm:px-5">
           {chips.map((key) => (
             <button
@@ -64,6 +64,7 @@ export function CarList({ cars }: { cars: Car[] }) {
                     {car.plate_number && <>{car.plate_number} · </>}
                     {priceText(car)}
                   </span>
+                  {car.branch && <span className="block truncate text-row text-grey">{car.branch.name}</span>}
                   <span className="mt-1.5 block sm:hidden">
                     <CarBadge car={car} />
                   </span>

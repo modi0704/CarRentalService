@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { optional, optionalMobile, wholeNumber, words } from "../rules";
+import { isColor, isTooLight } from "./look";
 
 /** "Niño's Car Rental" becomes "ninos-car-rental". */
 export const toSlug = (name: string) =>
@@ -112,6 +113,21 @@ const deposit = z.discriminatedUnion("deposit", [
   }),
 ]);
 export const rulesSchema = fee.and(hold).and(cancelling).and(deposit);
+
+/** Empty: RentaKo's color, or for the button the same as the main color. */
+const color = optional(
+  z
+    .string()
+    .toLowerCase()
+    .refine(isColor, "Choose a color.")
+    .refine((value) => !isColor(value) || !isTooLight(value), "This color is hard to see on white. Choose a darker one."),
+);
+export const colorsSchema = z.object({ brand_color: color, brand_button_color: color });
+
+export const branchSchema = z.object({
+  name: z.string().trim().min(2, "Enter the branch's name.").max(60, "Use 60 characters or fewer."),
+  address: optional(z.string().min(3, "Too short.").max(200, "Use 200 characters or fewer.")),
+});
 
 export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.")),

@@ -8,6 +8,7 @@ import { getUser, isSuperAdmin } from "@/lib/auth/user";
 import { getLimits } from "@/lib/billing/billing";
 import { formatDate } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
+import { getBranches } from "@/lib/shop/branches";
 import { getShop, pictureUrl } from "@/lib/shop/shop";
 import { getInvites, getTeam } from "@/lib/shop/team";
 import { teamCount } from "@/lib/shop/team-count";
@@ -60,6 +61,32 @@ async function Plan() {
   return "Pay to keep your shop open";
 }
 
+/** Only on a plan that has them. The Plan page tells what other plans have. */
+async function PlanExtras() {
+  const { has, brand_color, brand_button_color } = await getShop();
+  const branches = has.multi_branch ? (await getBranches()).length : 0;
+  return (
+    <>
+      {has.custom_branding && (
+        <RowLink
+          href="/dashboard/more/colors"
+          icon="colors"
+          title="Your colors"
+          text={brand_color || brand_button_color ? "Your own colors" : "RentaKo's colors"}
+        />
+      )}
+      {has.multi_branch && (
+        <RowLink
+          href="/dashboard/more/branches"
+          icon="location"
+          title="Branches"
+          text={branches ? `${branches} ${branches === 1 ? "branch" : "branches"}` : "None yet"}
+        />
+      )}
+    </>
+  );
+}
+
 const RentaKoAdmin = async () =>
   (await isSuperAdmin()) && <RowLink href="/admin" icon="lock" title="RentaKo admin" text="All shops and their plans" />;
 
@@ -89,7 +116,9 @@ export default function Page() {
               <RowLink href="/dashboard/more/details" icon="settings" title="Shop details" text={wait(<City />)} />
               <RowLink href="/dashboard/more/payments" icon="payment" title="How renters pay" text={wait(<Payments />)} />
               <RowLink href="/dashboard/more/rules" icon="bookings" title="Booking rules" text={wait(<Rules />)} />
+              {wait(<PlanExtras />)}
               <RowLink href="/dashboard/more/team" icon="team" title="Team" text={wait(<Team />)} />
+              <RowLink href="/dashboard/reports" icon="reports" title="Reports" text="Earnings and bookings" />
               <RowLink href="/dashboard/plan" icon="plan" title="Plan" text={wait(<Plan />)} />
               {wait(<RentaKoAdmin />)}
             </ul>

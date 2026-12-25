@@ -9,9 +9,10 @@ import { saveCar } from "@/lib/cars/actions";
 import type { Car } from "@/lib/cars/cars";
 import { categories, fuels, transmissions } from "@/lib/cars/models";
 import { formatPeso } from "@/lib/money";
+import type { Branch } from "@/lib/shop/branches";
 import { Section, SettingsForm } from "../settings-form";
 
-export type CarValues = Partial<Omit<Car, "photos" | "photo_paths">>;
+export type CarValues = Partial<Omit<Car, "photos" | "photo_paths" | "branch">>;
 
 const statusChoices = {
   available: "Available",
@@ -25,12 +26,15 @@ export function CarForm({
   car,
   sample,
   usualDeposit,
+  branches,
 }: {
   id?: string;
   car: CarValues;
   sample?: string;
   /** From the booking rules. Null: the shop asks for no deposit. */
   usualDeposit: number | null;
+  /** Empty: this shop has no branches. */
+  branches: Branch[];
 }) {
   const [state, action] = useActionState(saveCar, {});
   const { typed, errors } = state;
@@ -68,6 +72,17 @@ export function CarForm({
           hint="Optional. It helps you tell cars of the same model apart."
           error={errors?.plate_number}
         />
+        {branches.length > 0 && (
+          <Select
+            label="Branch"
+            name="branch_id"
+            options={Object.fromEntries(branches.map(({ id, name }) => [id, name]))}
+            empty="No branch"
+            defaultValue={value("branch_id")}
+            hint="Where renters pick up this car."
+            error={errors?.branch_id}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
             label="Type"

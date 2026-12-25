@@ -58,7 +58,7 @@ export default function Page({ params }: Props) {
       >
         <Find params={params} />
       </Suspense>
-      <Footer />
+      <Footer params={params} />
     </main>
   );
 }

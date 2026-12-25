@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Choice } from "@/components/choice";
 import { Field } from "@/components/field";
 import { saveRules } from "@/lib/shop/actions";
+import { cantSave } from "@/lib/shop/can-save";
 import type { Shop } from "@/lib/shop/shop";
 import { Section, SettingsForm } from "../../settings-form";
 
@@ -13,7 +14,7 @@ export function RulesForm({ shop }: { shop: Shop }) {
   const isFixed = shop.reservation_fee_type === "fixed";
 
   return (
-    <SettingsForm state={state} action={action} viewOnly={!shop.isOwner}>
+    <SettingsForm state={state} action={action} viewOnly={cantSave(shop)}>
       <Section title="Reservation fee" text="What a renter pays to reserve a car. It counts toward the total.">
         <Choice
           name="fee_type"

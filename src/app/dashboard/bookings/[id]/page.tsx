@@ -365,6 +365,7 @@ async function OneBooking({ params }: Props) {
               </div>
             </div>
             <dl className="space-y-2 text-row">
+              {car.branch && <Line label="Branch">{car.branch.name}</Line>}
               <Line label="Pickup">{when(booking.pickup_at)}</Line>
               <Line label="Return">{when(booking.return_at)}</Line>
               <Line label="Trip">

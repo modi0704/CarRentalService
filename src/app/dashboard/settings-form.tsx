@@ -10,14 +10,18 @@ import type { FormState } from "@/lib/form";
 export function SettingsForm({
   state,
   action,
-  viewOnly = false,
+  viewOnly,
   save = "Save",
+  keepChoices = false,
   children,
 }: {
   state: FormState;
   action: (form: FormData) => void;
-  viewOnly?: boolean;
+  /** Why it can only be looked at. */
+  viewOnly?: string;
   save?: string;
+  /** For a form with controlled choices: React resets a form after its action, and would show the first ones again. */
+  keepChoices?: boolean;
   children: React.ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -28,13 +32,19 @@ export function SettingsForm({
   }, [state]);
 
   return (
-    <form ref={form} action={action} noValidate className="max-w-2xl space-y-4">
+    <form
+      ref={form}
+      action={action}
+      onReset={keepChoices ? (e) => e.preventDefault() : undefined}
+      noValidate
+      className="max-w-2xl space-y-4"
+    >
       {viewOnly && (
         <div className="rounded-card border border-line bg-white p-4">
-          <Notice look="info">You can look, but only the shop owner can change this.</Notice>
+          <Notice look="info">{viewOnly}</Notice>
         </div>
       )}
-      <fieldset disabled={viewOnly} className="space-y-4">
+      <fieldset disabled={!!viewOnly} className="space-y-4">
         {children}
       </fieldset>
       {state.problem && <Notice look="error">{state.problem}</Notice>}
@@ -47,9 +57,9 @@ export function SettingsForm({
 export function Section({ title, text, children }: { title?: string; text?: string; children: React.ReactNode }) {
   return (
     <section className="group flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:p-5">
-      {title && (
+      {(title || text) && (
         <div>
-          <h2 className="text-section">{title}</h2>
+          {title && <h2 className="text-section">{title}</h2>}
           {text && <p className="mt-0.5 text-row text-grey">{text}</p>}
         </div>
       )}

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Field } from "@/components/field";
 import { PictureField } from "@/components/picture-field";
 import { savePayments } from "@/lib/shop/actions";
+import { cantSave } from "@/lib/shop/can-save";
 import type { Shop } from "@/lib/shop/shop";
 import { Section, SettingsForm } from "../../settings-form";
 
@@ -32,13 +33,13 @@ export function PaymentsForm({ shop, gcashQr, mayaQr }: { shop: Shop; gcashQr: s
         label={`${title} QR code`}
         hint={`Optional. Save your QR code from the ${title} app, then choose it here.`}
         url={qr}
-        disabled={!shop.isOwner}
+        disabled={!!cantSave(shop)}
       />
     </Section>
   );
 
   return (
-    <SettingsForm state={state} action={action} viewOnly={!shop.isOwner}>
+    <SettingsForm state={state} action={action} viewOnly={cantSave(shop)}>
       {wallet("gcash", "GCash", gcashQr)}
       {wallet("maya", "Maya", mayaQr)}
       <Section title="Bank">

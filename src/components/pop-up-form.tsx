@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { FormState } from "@/lib/form";
 import { SubmitButton } from "./button";
@@ -48,7 +48,10 @@ export function PopUpForm({
 
   const send = async (form: FormData) => {
     const failed: FormState = { problem: "That didn't work. Check your internet, then try again." };
-    const result = await action(form).catch(() => failed);
+    const result = await action(form).catch((error) => {
+      unstable_rethrow(error); // going to another page is no problem
+      return failed;
+    });
     if (result?.errors || result?.problem) return setState(result);
     box.current?.close();
     if (done) say(done);

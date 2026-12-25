@@ -34,7 +34,7 @@ async function Shop({ params }: Pick<Props, "params">) {
           )}
           <div className="min-w-0 flex-1">
             <h1 className="text-section font-extrabold break-words lg:text-title">{shop.name}</h1>
-            <p className="text-row opacity-85">{shop.base_city}</p>
+            <p className="text-row">{shop.base_city}</p>
           </div>
           {shop.messenger_url && (
             <MessageLink href={shop.messenger_url} className="min-h-11! border-transparent px-4! text-row">
@@ -58,8 +58,6 @@ async function Shop({ params }: Pick<Props, "params">) {
   );
 }
 
-const ShopFooter = async ({ params }: Pick<Props, "params">) => <Footer slug={(await getShopPage((await params).slug)).slug} />;
-
 export default function Page({ params }: Props) {
   return (
     <main className="min-h-dvh">
@@ -75,9 +73,7 @@ export default function Page({ params }: Props) {
       >
         <Shop params={params} />
       </Suspense>
-      <Suspense fallback={<Footer />}>
-        <ShopFooter params={params} />
-      </Suspense>
+      <Footer params={params} myBooking />
     </main>
   );
 }

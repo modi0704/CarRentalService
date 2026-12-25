@@ -79,6 +79,7 @@ describe("car details", () => {
     with_driver_rate: "",
     out_of_town_surcharge: "",
     security_deposit: "3,000",
+    branch_id: "",
     status: "available",
     features_notes: "",
   };

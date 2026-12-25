@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 /** Pages that are opened from More. */
-const inMore = ["/dashboard/more", "/dashboard/plan"];
+const inMore = ["/dashboard/more", "/dashboard/plan", "/dashboard/reports"];
 
 const items = [
   { href: "/dashboard", icon: "home", label: "Home" },

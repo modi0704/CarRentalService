@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/badge";
 import { ButtonLink } from "@/components/button";
 import { SmallIcon } from "@/components/small-icon";
-import { changeLink, cycles, extraNeeded, people, per, planPrice, room, type Cycle, type Plan } from "@/lib/billing/plans";
+import { changeLink, cycles, extraNeeded, features, featuresOf, people, per, planPrice, room, type Cycle, type Plan } from "@/lib/billing/plans";
 import { formatPeso } from "@/lib/money";
 
 export function PlanCards({
@@ -96,7 +96,12 @@ export function PlanCards({
                 </p>
               )}
               <ul className="mt-2 mb-4 space-y-1.5 text-row">
-                {[room(plan.vehicle_limit), people(plan.max_admin_users)].map((line) => (
+                {[
+                  room(plan.vehicle_limit),
+                  people(plan.max_admin_users),
+                  "Reports of earnings and bookings",
+                  ...featuresOf(plan).map((key) => features[key]),
+                ].map((line) => (
                   <li key={line} className="flex gap-2">
                     <SmallIcon name="check" className="mt-0.5 size-4 text-green" />
                     {line}

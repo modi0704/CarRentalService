@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Badge } from "@/components/badge";
 import { CarPicture } from "@/components/car-picture";
 import { useNewest } from "@/components/newest";
+import { Select } from "@/components/select";
 import { SmallIcon } from "@/components/small-icon";
 import type { RenterCar, ShopPage } from "@/lib/booking/shop";
 import { busyUntil, dailyRate, quote, tripQuery } from "@/lib/booking/trip";
@@ -21,6 +22,7 @@ export function Catalog({ shop, cars, now }: { shop: ShopPage; cars: RenterCar[]
   const state = useTrip(cars, now);
   const { trip } = state;
   const [chosen, setChosen] = useState<Category>();
+  const [from, setFrom] = useState("");
 
   const offered = cars.flatMap((car) => {
     const price = quote(car, shop, trip);
@@ -28,9 +30,12 @@ export function Catalog({ shop, cars, now }: { shop: ShopPage; cars: RenterCar[]
     const until = busyUntil(car.busy, trip);
     return { car, price, until, free: !until && !car.in_maintenance };
   });
-  const types = (Object.keys(categories) as Category[]).filter((key) => offered.some(({ car }) => car.category === key));
+  const branches = [...new Set(offered.flatMap(({ car }) => car.branch_name ?? []))].sort((a, b) => a.localeCompare(b));
+  const branch = branches.includes(from) ? from : "";
+  const here = offered.filter(({ car }) => !branch || car.branch_name === branch);
+  const types = (Object.keys(categories) as Category[]).filter((key) => here.some(({ car }) => car.category === key));
   const type = chosen && types.includes(chosen) ? chosen : undefined;
-  const shown = offered
+  const shown = here
     .filter(({ car }) => !type || car.category === type)
     .sort(
       (a, b) =>
@@ -42,8 +47,20 @@ export function Catalog({ shop, cars, now }: { shop: ShopPage; cars: RenterCar[]
 
   return (
     <>
-      <section aria-label="Your trip" className="rounded-card border border-line bg-white p-4">
+      <section aria-label="Your trip" className="space-y-3 rounded-card border border-line bg-white p-4">
         <TripBox {...state} now={now} wide />
+        {branches.length > 1 && (
+          <div className="sm:max-w-xs">
+            <Select
+              label="Pick up at"
+              name="branch"
+              empty="Any branch"
+              options={Object.fromEntries(branches.map((name) => [name, name]))}
+              defaultValue={branch}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </div>
+        )}
       </section>
       {types.length > 1 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
@@ -88,6 +105,12 @@ export function Catalog({ shop, cars, now }: { shop: ShopPage; cars: RenterCar[]
                   </Link>
                 </h3>
                 <CarFacts car={car} />
+                {car.branch_name && (
+                  <p className="flex items-start gap-1.5 text-row text-grey">
+                    <SmallIcon name="pin" className="mt-0.5 size-4 text-brand-strong" />
+                    <span className="min-w-0 break-words">{car.branch_name}</span>
+                  </p>
+                )}
                 {free ? (
                   <div className="mt-auto flex items-end justify-between gap-3 pt-1">
                     <p>
