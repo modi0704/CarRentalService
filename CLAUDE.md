@@ -45,4 +45,5 @@ Online booking for car rental shops in the Philippines. Each shop gets a booking
 - The GitHub project is **public** (the owner's choice). Never commit keys, passwords, real names, numbers, emails, IDs, receipts or a copy of the database. Check this before every push.
 - The owner works on a PC and a laptop, through GitHub. Run `git pull` before starting, and commit and push when a piece of work is done.
 - Each computer has its own local database, so test shops and accounts differ.
-- On a new computer, start it as in `README.md`. It needs Git, Node.js and Docker Desktop.
+- On a new computer, follow `docs/LAPTOP.md`. The Git name there is "RentaKo" and the email "dev@rentako.test", so the owner's own email doesn't show.
+- Before the owner changes computers, write in `docs/RENTAKO_BUILD_PLAN.md` where the work stopped.

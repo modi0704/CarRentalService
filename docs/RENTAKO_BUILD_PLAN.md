@@ -8,7 +8,7 @@
 
 ## Status
 
-- [/] Phase 0: Accounts & tools (owner). Node.js and Git installed; accounts not confirmed yet
+- [/] Phase 0: Accounts & tools (owner). Node.js, Git and GitHub are ready. Supabase, Vercel, PayMongo and the domain are still to do
 - [x] Phase 1: Foundation. Owner tested it on this PC, Dec 25, 2026. Going online comes later (owner's choice, Dec 25, 2026)
 - [x] Phase 2: Shop sign-up & settings. Tested by the owner, then by Claude from start to finish (Phases 1 and 2, Dec 25, 2026): all passed on this PC. Still to try: a real GCash QR.
 - [/] Phase 3: Fleet & vehicle limits. Started Dec 25, 2026. Built and tested by Claude, waiting for the owner's OK
@@ -20,6 +20,8 @@
 - [/] Phase 9: Plan features (reports, branding, branches). Started Dec 25, 2026. Built and tested by Claude, waiting for the owner's OK
 - [/] Phase 10: Testing, pilot & launch. Started Dec 25, 2026. The part on this PC is built and tested by Claude, waiting for the owner's OK. Next: accounts, going online and the first shops, see `RENTAKO_GO_LIVE.md`
 - [ ] v1.1: Automatic payments + custom domain
+
+**Where we stopped (Dec 25, 2026):** everything that can be built without online accounts is built and tested. The code is on GitHub, and the owner continues on a laptop too (`LAPTOP.md`). Next are the owner's steps in `RENTAKO_GO_LIVE.md`: register the business, buy the domain, make a Facebook page and an email address. When the accounts are ready, Claude puts RentaKo online. Phases 3 to 10 still need the owner's OK.
 
 ---
 

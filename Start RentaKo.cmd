@@ -15,6 +15,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a==22&&b>17)?0:1)"
+if errorlevel 1 (
+  echo This Node.js is too old. Install the LTS version from https://nodejs.org, then try again.
+  pause
+  exit /b 1
+)
 if not exist node_modules\next echo Getting RentaKo ready for this computer. This can take a few minutes...
 call npm install --no-audit --no-fund >"%TEMP%\rentako-install.log" 2>&1
 if not exist node_modules\next (

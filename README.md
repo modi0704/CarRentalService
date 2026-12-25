@@ -5,7 +5,7 @@ The spec, build plan, design and the guide for going online are in `docs/`.
 
 ## Run it on this PC
 
-Double-click `Start RentaKo.cmd`. It needs Node.js and Docker Desktop.
+Double-click `Start RentaKo.cmd`. It needs Node.js (22.18 or newer) and Docker Desktop.
 
 | What | Where |
 |---|---|
@@ -13,7 +13,7 @@ Double-click `Start RentaKo.cmd`. It needs Node.js and Docker Desktop.
 | Test emails (nothing is really sent) | http://127.0.0.1:54324 |
 | Pretend payment page for plans (no real money) | Opens by itself when you pay for a plan |
 
-The first start on a new computer takes a few minutes. It downloads what it needs and makes `.env.local` by itself.
+A new computer is explained in `docs/LAPTOP.md`, with a ready prompt for Claude. The first start there takes a while. It downloads what it needs and makes `.env.local` by itself.
 
 Without the start file (such as on a Mac), run these: `npm install`, `npm run db:start`, `npm run db:update`, `node tools/first-start.mjs`, then `node tools/pretend-paymongo.mjs` and `npm run dev` next to each other.
 
