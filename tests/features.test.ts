@@ -95,7 +95,7 @@ describe("report periods", () => {
     expect(rentedText(9.98, 9.98)).toBe("Rented 10 of 10 days");
     expect(rentedText(0, 0.4)).toBe("In use for less than a day");
     expect([share(5, 10), share(11, 10), share(1, 0)]).toEqual([0.5, 1, 0]);
-    expect([formatPeso(-500), formatPeso(1250.5)]).toEqual(["-₱500", "₱1,250.5"]);
+    expect([-500, 1250.5, 3600, 0, 0.05, 1999.999].map(formatPeso)).toEqual(["-₱500", "₱1,250.50", "₱3,600", "₱0", "₱0.05", "₱2,000"]);
   });
 });
 

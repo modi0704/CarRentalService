@@ -5,10 +5,10 @@ import { RenterMemory } from "./renter";
 
 type Props = LayoutProps<"/[slug]">;
 
-/** A Premium shop's logo is also the small icon in the browser. */
+/** The shop's name, also when a car is gone. A Premium shop's logo is the small icon in the browser. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { icon } = await getShopLook((await params).slug);
-  return icon ? { icons: { icon, apple: icon } } : {};
+  const { name, icon } = await getShopLook((await params).slug);
+  return { ...(name && { title: { absolute: name } }), ...(icon && { icons: { icon, apple: icon } }) };
 }
 
 async function Look({ params, children }: Props) {

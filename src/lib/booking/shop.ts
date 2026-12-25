@@ -19,11 +19,13 @@ const photosOf = (paths: string[]) =>
 const isSlug = (text: string) => /^[a-z0-9-]{3,40}$/i.test(text);
 const loadShop = cache(async (slug: string) => (await publicClient()).rpc("shop_page", { shop_slug: slug }));
 
-/** Colors and icon for around the page. Never stops the page: that one says what is wrong. */
+/** Name, colors and icon for around the page. Never stops the page: that one says what is wrong. */
 export async function getShopLook(slug: string) {
   const [shop] = (isSlug(slug) && (await loadShop(slug)).data) || [];
-  if (!shop?.own_look) return {};
+  if (!shop) return {};
+  if (!shop.own_look) return { name: shop.name };
   return {
+    name: shop.name,
     look: lookOf(shop.brand_color, shop.brand_button_color),
     icon: shop.logo_url ? publicUrl("shop-assets", shop.logo_url) : undefined,
   };
