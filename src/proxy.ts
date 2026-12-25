@@ -20,7 +20,7 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const needsLogin = /^\/(dashboard|welcome)(\/|$)/.test(request.nextUrl.pathname);
+  const needsLogin = /^\/(dashboard|welcome|admin)(\/|$)/.test(request.nextUrl.pathname);
   if (Boolean(data) === needsLogin) return response;
 
   const redirect = NextResponse.redirect(new URL(data ? "/dashboard" : "/login", request.url));
@@ -30,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/welcome", "/login", "/signup", "/join", "/forgot-password"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/welcome", "/login", "/signup", "/join", "/forgot-password"],
 };

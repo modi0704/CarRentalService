@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/button";
 import { PlanBadge } from "@/components/plan-badge";
 import { RowLink } from "@/components/row-link";
 import { logOut } from "@/lib/auth/actions";
-import { getUser } from "@/lib/auth/user";
+import { getUser, isSuperAdmin } from "@/lib/auth/user";
 import { getLimits } from "@/lib/billing/billing";
 import { formatDate } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
@@ -60,6 +60,9 @@ async function Plan() {
   return "Pay to keep your shop open";
 }
 
+const RentaKoAdmin = async () =>
+  (await isSuperAdmin()) && <RowLink href="/admin" icon="lock" title="RentaKo admin" text="All shops and their plans" />;
+
 async function Account() {
   const { name, email } = await getUser();
   return (
@@ -88,6 +91,7 @@ export default function Page() {
               <RowLink href="/dashboard/more/rules" icon="bookings" title="Booking rules" text={wait(<Rules />)} />
               <RowLink href="/dashboard/more/team" icon="team" title="Team" text={wait(<Team />)} />
               <RowLink href="/dashboard/plan" icon="plan" title="Plan" text={wait(<Plan />)} />
+              {wait(<RentaKoAdmin />)}
             </ul>
           </section>
         </div>

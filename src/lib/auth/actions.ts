@@ -31,7 +31,8 @@ function problemText(error: AuthError) {
 /** New owners set up their shop first. */
 async function firstPage(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { count } = await supabase.from("memberships").select("*", { count: "exact", head: true });
-  return count === 0 ? "/welcome" : "/dashboard";
+  if (count !== 0) return "/dashboard";
+  return (await supabase.rpc("is_super_admin")).data ? "/admin" : "/welcome";
 }
 
 export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {

@@ -10,7 +10,7 @@ import { adminClient } from "../supabase/admin";
 import { createClient } from "../supabase/server";
 import { getOpenPayment } from "./billing";
 import { closeCheckout, createCheckout } from "./paymongo";
-import { settle, stop } from "./settle";
+import { safely, settle, stop } from "./settle";
 
 // The database works out every amount and decides who may do what.
 // These actions bring people to PayMongo and back.
@@ -19,6 +19,7 @@ type Result = { problem?: string; done?: string };
 
 const problems: Record<string, string> = {
   not_allowed: "Only the shop owner can change the plan.",
+  locked_by_rentako: "RentaKo locked your shop, so the plan can't be changed. Message RentaKo first.",
   amount_changed: "The price has changed. Check the new amount, then try again.",
   too_many_cars: "Your cars don't fit in this plan. Add extra cars or archive some first.",
   too_many_people: "Your team doesn't fit in this plan. Remove people first.",
@@ -38,16 +39,6 @@ const wanted = z.object({
   extra: z.coerce.number().int().min(0).max(200),
   seen: z.coerce.number().min(0),
 });
-
-/** Anything that goes wrong between us and PayMongo is written down, and the owner can try again. */
-async function safely<T>(run: () => Promise<T>) {
-  try {
-    return await run();
-  } catch (error) {
-    console.error("Payment page:", error);
-    return "failed" as const;
-  }
-}
 
 /** Starts paying and brings the owner to PayMongo. */
 export async function payForPlan(form: FormData): Promise<Result> {

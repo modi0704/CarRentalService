@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { FormState } from "@/lib/form";
 import { SubmitButton } from "./button";
@@ -35,6 +36,7 @@ export function PopUpForm({
   /** The fields, or only hidden ones. A function gets what went wrong and what was typed. */
   children?: ReactNode | ((state: FormState) => ReactNode);
 }) {
+  const router = useRouter();
   const box = usePopUp();
   const id = useId();
   const say = useDone();
@@ -68,6 +70,8 @@ export function PopUpForm({
       <dialog
         ref={box}
         aria-labelledby={id}
+        // After a problem the page behind it may be old. Not sooner, or the message could vanish with its button.
+        onClose={() => state.problem && router.refresh()}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-sheet bg-white text-left text-ink backdrop:bg-ink/50"
       >

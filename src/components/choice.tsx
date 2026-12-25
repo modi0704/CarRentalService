@@ -14,6 +14,7 @@ export function Choice<T extends string>({
   error,
   hint,
   pairs,
+  stacked,
 }: {
   name: string;
   label: string;
@@ -23,12 +24,14 @@ export function Choice<T extends string>({
   hint?: string;
   /** Two next to each other, for short words. */
   pairs?: boolean;
+  /** Always one below the other, for long words. */
+  stacked?: boolean;
 }) {
   const note = useId();
   return (
     <fieldset data-invalid={error ? "" : undefined} aria-describedby={error || hint ? note : undefined}>
       <legend className="mb-1.5 text-row font-semibold">{label}</legend>
-      <div className={`grid gap-2 ${pairs ? "grid-cols-2" : "sm:auto-cols-fr sm:grid-flow-col"}`}>
+      <div className={`grid gap-2 ${pairs ? "grid-cols-2" : stacked ? "" : "sm:auto-cols-fr sm:grid-flow-col"}`}>
         {(Object.entries(options) as [T, string][]).map(([key, text]) => (
           <label
             key={key}

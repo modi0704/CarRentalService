@@ -26,6 +26,12 @@ On a new PC, first run `npm install`, copy `.env.example` to `.env.local`, and f
 | `npm run db:reset` | Empties the local database and rebuilds it. Deletes local accounts |
 | `npm run db:types` | Run after changing a table |
 
+## Who is the RentaKo admin
+
+The RentaKo admin sees all shops and can change their plans. Double-click `Make RentaKo admin.cmd` and type the email of an account that already exists. Then log in and open More > RentaKo admin, or `/admin`.
+
+To take the right away again: `node tools/make-admin.mjs the@email.com remove`
+
 ## Going online
 
 1. Accounts needed: GitHub, Supabase, Vercel.
@@ -38,4 +44,6 @@ On a new PC, first run `npm install`, copy `.env.example` to `.env.local`, and f
    - In PayMongo, make a webhook to `https://<the real address>/api/paymongo` for the event `checkout_session.payment.paid`. Put its secret in `PAYMONGO_WEBHOOK_SECRET`.
    - First use the test keys (`sk_test_...`) and pay once with a test card. Then switch both to the live ones.
    - `PAYMENT TO CHECK BY HAND` in the Vercel log means money came in that doesn't match a bill.
-7. Do the full sign up, log out and password reset test on a phone.
+7. RentaKo admin: sign up on the real site, then run this once in Supabase under SQL Editor, with your own email:
+   `insert into public.super_admins (user_id) select id from auth.users where email = 'you@example.com';`
+8. Do the full sign up, log out and password reset test on a phone.

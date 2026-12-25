@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getUser } from "../auth/user";
+import { getUser, isSuperAdmin } from "../auth/user";
 import { publicUrl } from "../supabase/files";
 import { createClient } from "../supabase/server";
 
@@ -14,7 +14,7 @@ export const getShop = cache(async () => {
     .select(
       `role, shop:businesses!inner(*,
         subscription:subscriptions!inner(status, trial_ends_at, current_period_end, grace_ends_at, next_period_paid,
-          billing_cycle, extra_vehicles, locked_price_monthly,
+          billing_cycle, extra_vehicles, locked_plan_id, locked_price_monthly, lock_reason,
           pending_plan_id, pending_billing_cycle, pending_extra_vehicles,
           plan:plans!subscriptions_plan_id_fkey!inner(id, name, max_admin_users, vehicle_limit)))`,
     )
@@ -22,7 +22,7 @@ export const getShop = cache(async () => {
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(`Could not load the shop: ${error.message}`);
-  if (!data) redirect("/welcome");
+  if (!data) redirect((await isSuperAdmin()) ? "/admin" : "/welcome");
   return {
     ...data.shop,
     isOwner: data.role === "owner",

@@ -2,13 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition, type ReactNode } from "react";
+import { Select } from "@/components/select";
 import { changeLink, cycles, per, type Cycle } from "@/lib/billing/plans";
 import { formatPeso } from "@/lib/money";
 import { Stepper } from "../stepper";
 
 /** Monthly or yearly, and extra cars. The page's address remembers it, and the server works out the price. */
 export function Choose({
+  page,
   plan,
+  plans,
   cycle,
   extra,
   min,
@@ -17,7 +20,11 @@ export function Choose({
   hint,
   children,
 }: {
+  /** Where this is. Its address remembers what is chosen. */
+  page: string;
   plan: string;
+  /** When the plan can be chosen here too. */
+  plans?: Record<string, string>;
   cycle: Cycle;
   extra: number;
   min: number;
@@ -30,17 +37,26 @@ export function Choose({
 }) {
   const router = useRouter();
   const [waiting, start] = useTransition();
-  const [chosen, choose] = useOptimistic({ cycle, extra });
+  const [chosen, choose] = useOptimistic({ plan, cycle, extra: extra as number | undefined });
   const go = (change: Partial<typeof chosen>) =>
     start(() => {
       const next = { ...chosen, ...change };
       choose(next);
-      router.replace(changeLink(plan, next.cycle, next.extra), { scroll: false });
+      router.replace(changeLink(next.plan, next.cycle, next.extra, page), { scroll: false });
     });
 
   return (
     <>
       <section className="space-y-5 rounded-card border border-line bg-white p-4 sm:p-5">
+        {plans && (
+          <Select
+            label="Plan"
+            name="plan"
+            options={plans}
+            defaultValue={plan}
+            onChange={(e) => go({ plan: e.target.value, extra: undefined })}
+          />
+        )}
         <fieldset>
           <legend className="mb-1.5 text-row font-semibold">Pay every</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -74,7 +90,7 @@ export function Choose({
               </p>
               {hint && <p className="mt-1 text-row text-grey">{hint}</p>}
             </div>
-            <Stepper label="Extra cars" value={chosen.extra} min={min} onChange={(value) => go({ extra: value })} />
+            <Stepper label="Extra cars" value={chosen.extra ?? min} min={min} onChange={(value) => go({ extra: value })} />
           </div>
         )}
       </section>

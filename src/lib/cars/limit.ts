@@ -1,9 +1,9 @@
-import { extraPrice, planPrice, type Plan } from "../billing/plans";
+import { extraPrice, ownPrice, planPrice, type Plan } from "../billing/plans";
 import type { Database } from "../supabase/types";
 
 type Subscription = Pick<
   Database["public"]["Tables"]["subscriptions"]["Row"],
-  "billing_cycle" | "extra_vehicles" | "locked_price_monthly"
+  "billing_cycle" | "extra_vehicles" | "locked_plan_id" | "locked_price_monthly"
 >;
 
 /**
@@ -14,7 +14,7 @@ export function waysToGrow(plans: Plan[], planId: string, subscription: Subscrip
   const cars = carsNow + 1;
   const cycle = subscription.billing_cycle;
   const mine = plans.find((plan) => plan.id === planId)!;
-  const price = (plan: Plan) => planPrice(plan, cycle, 0, plan === mine ? subscription.locked_price_monthly : null);
+  const price = (plan: Plan) => planPrice(plan, cycle, 0, ownPrice(subscription, plan.id));
   const each = extraPrice(mine, cycle);
   const extra =
     each === null || mine.vehicle_limit === null

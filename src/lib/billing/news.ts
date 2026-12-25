@@ -12,6 +12,7 @@ export type Status = Pick<
   | "next_period_paid"
   | "billing_cycle"
   | "pending_billing_cycle"
+  | "lock_reason"
 >;
 
 const days = (count: number) => count * 86_400_000;
@@ -48,6 +49,13 @@ export function planNews(s: Status, now: Date) {
         button: s.current_period_end ? "Pay now" : "Choose a plan",
       } as const;
     case "locked":
+      if (s.lock_reason)
+        return {
+          look: "locked",
+          title: "RentaKo locked your shop",
+          text: `Reason: ${s.lock_reason.replace(/[.\s]+$/, "")}. Message RentaKo to open it again.`,
+          button: null,
+        } as const;
       return {
         look: "locked",
         title: "Your shop is locked",

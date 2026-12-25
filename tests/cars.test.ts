@@ -25,7 +25,7 @@ const plans = [
   plan("business", 15, 1799, 17990),
   plan("premium", null, 3499, 34990, false),
 ];
-const monthly = { billing_cycle: "monthly", extra_vehicles: 0, locked_price_monthly: null } as const;
+const monthly = { billing_cycle: "monthly", extra_vehicles: 0, locked_plan_id: null, locked_price_monthly: null } as const;
 
 describe("extra car or upgrade", () => {
   // From the table in the spec.
@@ -56,7 +56,7 @@ describe("extra car or upgrade", () => {
     expect(waysToGrow(plans, "starter", monthly, 15).upgrade).toMatchObject({ name: "premium" }));
 
   test("a founding shop keeps its own price", () => {
-    const ways = waysToGrow(plans, "starter", { ...monthly, locked_price_monthly: 399 }, 5);
+    const ways = waysToGrow(plans, "starter", { ...monthly, locked_plan_id: "starter", locked_price_monthly: 399 }, 5);
     expect(ways).toMatchObject({ best: "upgrade", extra: { total: 999 }, upgrade: { total: 999 } });
   });
 

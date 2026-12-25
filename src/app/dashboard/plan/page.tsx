@@ -41,7 +41,7 @@ async function Current() {
   const news = planNews(subscription, today);
   const paid = !!current_period_end;
   const until = current_period_end && formatDate(new Date(current_period_end));
-  const canPay = isOwner && (canRenew(subscription, today) || (paid && status !== "active"));
+  const canPay = isOwner && !subscription.lock_reason && (canRenew(subscription, today) || (paid && status !== "active"));
 
   return (
     <section className={`${card} space-y-4`}>
@@ -141,6 +141,7 @@ async function Choices() {
     getCarUse(),
     getTeam(),
   ]);
+  if (subscription.lock_reason) return null;
   const paid = !!subscription.current_period_end;
   const each = extraPrice(now.plan, now.cycle);
   return (
@@ -164,7 +165,11 @@ async function Choices() {
       <PlanCards
         plans={plans}
         mine={paid ? now.plan.id : undefined}
-        own={now.own}
+        special={
+          subscription.locked_plan_id
+            ? { plan: subscription.locked_plan_id, price: subscription.locked_price_monthly! }
+            : null
+        }
         startWith={now.cycle}
         cars={used}
         team={team.length}

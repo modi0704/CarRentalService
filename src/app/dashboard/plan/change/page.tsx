@@ -8,7 +8,7 @@ import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
 import { changePlanLater, payForPlan } from "@/lib/billing/actions";
 import { getPlanNow, getQuote, type Quote } from "@/lib/billing/billing";
-import { extraNeeded, extraPrice, people, per, planPrice, room } from "@/lib/billing/plans";
+import { extraNeeded, extraPrice, ownPrice, people, per, planPrice, room } from "@/lib/billing/plans";
 import { getCarUse } from "@/lib/cars/cars";
 import { formatDate } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
@@ -37,7 +37,7 @@ async function Change({ searchParams }: Pick<Props, "searchParams">) {
     getCarUse(),
     getTeam(),
   ]);
-  if (!isOwner) redirect("/dashboard/plan");
+  if (!isOwner || subscription.lock_reason) redirect("/dashboard/plan");
 
   const plan = plans.find((one) => one.id === query.plan) ?? next.plan;
   const cycle = query.cycle ?? next.cycle;
@@ -48,7 +48,8 @@ async function Change({ searchParams }: Pick<Props, "searchParams">) {
   if (!quote) redirect("/dashboard/plan");
   await io();
 
-  const own = plan === now.plan ? now.own : null;
+  const own = ownPrice(subscription, plan.id);
+  const special = plans.find((one) => one.id === subscription.locked_plan_id);
   const same = (as: typeof now) => plan === as.plan && cycle === as.cycle && extra === as.extra;
   const until = subscription.current_period_end;
   const fields = { plan: plan.id, cycle, extra };
@@ -85,6 +86,7 @@ async function Change({ searchParams }: Pick<Props, "searchParams">) {
         extra={extra}
         min={needed}
         each={each}
+        page="/dashboard/plan/change"
         prices={{ monthly: planPrice(plan, "monthly", 0, own), annual: planPrice(plan, "annual", 0, own) }}
         hint={
           needed > 0
@@ -129,10 +131,9 @@ async function Change({ searchParams }: Pick<Props, "searchParams">) {
                 )}
                 <p className="text-grey">{when(quote)}</p>
               </div>
-              {now.own !== null && plan !== now.plan && (
+              {special && special !== plan && (
                 <Notice look="info">
-                  Your special price of {formatPeso(now.own)} a month is only for {now.plan.name}. You lose it when you
-                  change plans.
+                  Your special price of {formatPeso(subscription.locked_price_monthly!)} a month is only for {special.name}.
                 </Notice>
               )}
               {quote.problem === "too_many_people" ? (

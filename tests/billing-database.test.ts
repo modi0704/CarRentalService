@@ -251,7 +251,7 @@ describe("less from the next payment", () => {
 });
 
 describe("a founding shop", () => {
-  beforeEach(() => halfway().then(() => set("is_founding = true, locked_price_monthly = 399")));
+  beforeEach(() => halfway().then(() => set("is_founding = true, locked_plan_id = 'starter', locked_price_monthly = 399")));
 
   test("keeps its own price for its own plan", async () => {
     expect(await quote("starter", "monthly", 1)).toMatchObject({ pay_now: 100, from_then: 599 });
@@ -261,9 +261,16 @@ describe("a founding shop", () => {
     expect(await one("select locked_price_monthly::float as p from subscriptions where business_id = $1", [shop.business])).toEqual({ p: 399 });
   });
 
-  test("loses it with another plan", async () => {
+  test("pays the normal price for another plan, and its own again when it comes back", async () => {
     await pay("growth");
-    expect(await one("select locked_price_monthly as p from subscriptions where business_id = $1", [shop.business])).toEqual({ p: null });
+    expect(await quote("growth", "monthly", 1)).toMatchObject({ from_then: 1199 });
+    expect(await quote("starter")).toMatchObject({ kind: "later", from_then: 399 });
+  });
+
+  test("can have its price before it chose a plan", async () => {
+    await set("status = 'trial', plan_id = 'business', trial_ends_at = now() + interval '5 days', current_period_start = null, current_period_end = null");
+    expect(await quote("starter")).toMatchObject({ kind: "period", pay_now: 399 });
+    expect(await quote("business")).toMatchObject({ pay_now: 1799 });
   });
 });
 

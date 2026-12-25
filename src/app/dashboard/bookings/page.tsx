@@ -3,11 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { bookingLooks } from "@/components/booking-badge";
 import { EmptyState } from "@/components/empty-state";
+import { Filters } from "@/components/filters";
 import { Loading } from "@/components/loading";
 import { Newest } from "@/components/newest";
 import { countBookings, findBookings, type Status } from "@/lib/bookings/bookings";
 import { PageFrame } from "../page-frame";
-import { Filters } from "./filters";
 import { OpenMatters } from "./open-matters";
 import { BookingRow } from "./row";
 
@@ -18,6 +18,8 @@ type Props = PageProps<"/dashboard/bookings">;
 /** The list grows by this many, up to the most the database gives at once. */
 const step = 50;
 const most = 1000;
+const order: Status[] = ["payment_submitted", "held", "confirmed", "active", "completed", "cancelled", "expired"];
+const words = order.map((status) => [status, bookingLooks[status].children] as [Status, string]);
 const isStatus = (value: unknown): value is Status => typeof value === "string" && Object.hasOwn(bookingLooks, value);
 
 async function Bookings({ searchParams }: Pick<Props, "searchParams">) {
@@ -35,7 +37,15 @@ async function Bookings({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <>
       {!show && !typed && <OpenMatters />}
-      <Filters show={show} typed={typed} counts={counts}>
+      <Filters
+        page="/dashboard/bookings"
+        title="Your bookings"
+        search="Search name, mobile or car"
+        show={show}
+        typed={typed}
+        words={words}
+        counts={counts}
+      >
         {bookings.length ? (
           <ul className="divide-y divide-line">
             {bookings.map((one) => (

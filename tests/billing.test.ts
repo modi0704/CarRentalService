@@ -42,7 +42,7 @@ describe("prices", () => {
     ]);
     expect(changeLink("growth", "annual")).toBe("/dashboard/plan/change?plan=growth&cycle=annual");
     expect(changeLink("growth", "monthly", 0)).toBe("/dashboard/plan/change?plan=growth&cycle=monthly&extra=0");
-    expect([payWith("paymaya"), payWith("something"), payWith(null)]).toEqual([", with Maya", "", ""]);
+    expect([payWith("paymaya"), payWith("cash"), payWith("something"), payWith(null)]).toEqual([", with Maya", ", in cash", "", ""]);
   });
 });
 
@@ -86,6 +86,7 @@ describe("what the shop has to know", () => {
     next_period_paid: false,
     billing_cycle: "monthly",
     pending_billing_cycle: null,
+    lock_reason: null,
     ...changes,
   });
 
@@ -122,5 +123,10 @@ describe("what the shop has to know", () => {
       button: "Choose a plan",
     });
     expect(planNews(status({ status: "locked" }), now)).toMatchObject({ look: "locked", title: "Your shop is locked" });
+    expect(planNews(status({ status: "locked", lock_reason: "Fake shop." }), now)).toMatchObject({
+      title: "RentaKo locked your shop",
+      text: "Reason: Fake shop. Message RentaKo to open it again.",
+      button: null,
+    });
   });
 });

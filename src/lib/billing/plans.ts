@@ -13,12 +13,16 @@ export const extraPrice = (plan: Plan, cycle: Cycle) =>
 
 /**
  * Only to show. The database works out what is really paid, with the same rule.
- * Founding shops keep their own monthly price for their plan. A year always costs 10 months.
+ * Founding shops have their own monthly price for one plan. A year always costs 10 months.
  */
 export function planPrice(plan: Plan, cycle: Cycle, extra = 0, own: number | null = null) {
   const base = cycle === "annual" ? (own === null ? plan.price_annual : own * 10) : (own ?? plan.price_monthly);
   return base + extra * (extraPrice(plan, cycle) ?? 0);
 }
+
+type Own = Pick<Tables["subscriptions"]["Row"], "locked_plan_id" | "locked_price_monthly">;
+/** The price a founding shop has for this plan. Null: it pays the normal price. */
+export const ownPrice = (of: Own, plan: string) => (of.locked_plan_id === plan ? of.locked_price_monthly : null);
 
 /** How many extra cars this plan needs for these cars. */
 export const extraNeeded = (plan: Pick<Plan, "vehicle_limit">, cars: number) =>
@@ -28,5 +32,5 @@ export const room = (cars: number | null) => (cars === null ? "No car limit" : `
 export const people = (max: number | null) =>
   max === null ? "No limit on people in your team" : max === 1 ? "For 1 person, the owner" : `Up to ${max} people in your team`;
 
-export const changeLink = (plan: string, cycle: Cycle, extra?: number) =>
-  `/dashboard/plan/change?${new URLSearchParams({ plan, cycle, ...(extra === undefined ? {} : { extra: String(extra) }) })}`;
+export const changeLink = (plan: string, cycle: Cycle, extra?: number, page = "/dashboard/plan/change") =>
+  `${page}?${new URLSearchParams({ plan, cycle, ...(extra === undefined ? {} : { extra: String(extra) }) })}`;

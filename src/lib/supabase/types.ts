@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "bookings": {
+            "admin_log": {
+                  Row: {
+                    "admin_id": string | null,"at": string,"business_id": string,"id": number,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id"?: string | null,"at"?: string,"business_id": string,"id"?: never,"what": string
+                  }
+                  Update: {
+                    "admin_id"?: string | null,"at"?: string,"business_id"?: string,"id"?: never,"what"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_log_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bookings": {
                   Row: {
                     "admin_notes": string | null,"base_rent_total": number,"business_id": string,"cancelled_at": string | null,"cancelled_by": string | null,"cancelled_reason": string | null,"code": string,"created_at": string,"customer_name": string,"customer_phone": string,"customer_social_or_email": string | null,"deposit_kept": number,"deposit_kept_reason": string | null,"deposit_returned_at": string | null,"destination": string | null,"drive_option": Database["public"]['Enums']["drive_option"],"grand_total": number,"hold_expires_at": string | null,"id": string,"id_photo_path": string | null,"paid_with": Database["public"]['Enums']["payment_method"] | null,"payment_ref": string | null,"picked_up_at": string | null,"pickup_at": string,"receipt_checked_at": string | null,"receipt_photo_path": string | null,"receipt_sent_at": string | null,"refund_due": number,"refund_until": string | null,"renter_key": string,"reservation_fee": number,"return_at": string,"returned_at": string | null,"security_deposit": number,"status": Database["public"]['Enums']["booking_status"],"surcharge_total": number,"total_days": number,"trip_scope": Database["public"]['Enums']["trip_scope"],"vehicle_id": string
                   }
@@ -199,14 +219,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "billing_cycle": Database["public"]['Enums']["billing_cycle"],"business_id": string,"current_period_end": string | null,"current_period_start": string | null,"extra_vehicles": number,"grace_ends_at": string | null,"id": string,"is_founding": boolean,"locked_price_monthly": number | null,"next_period_paid": boolean,"pending_billing_cycle": Database["public"]['Enums']["billing_cycle"] | null,"pending_extra_vehicles": number | null,"pending_plan_id": string | null,"plan_id": string,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string | null
+                    "billing_cycle": Database["public"]['Enums']["billing_cycle"],"business_id": string,"current_period_end": string | null,"current_period_start": string | null,"extra_vehicles": number,"grace_ends_at": string | null,"id": string,"is_founding": boolean,"lock_reason": string | null,"locked_plan_id": string | null,"locked_price_monthly": number | null,"next_period_paid": boolean,"pending_billing_cycle": Database["public"]['Enums']["billing_cycle"] | null,"pending_extra_vehicles": number | null,"pending_plan_id": string | null,"plan_id": string,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_cycle"?: Database["public"]['Enums']["billing_cycle"],"business_id": string,"current_period_end"?: string | null,"current_period_start"?: string | null,"extra_vehicles"?: number,"grace_ends_at"?: string | null,"id"?: string,"is_founding"?: boolean,"locked_price_monthly"?: number | null,"next_period_paid"?: boolean,"pending_billing_cycle"?: Database["public"]['Enums']["billing_cycle"] | null,"pending_extra_vehicles"?: number | null,"pending_plan_id"?: string | null,"plan_id": string,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null
+                    "billing_cycle"?: Database["public"]['Enums']["billing_cycle"],"business_id": string,"current_period_end"?: string | null,"current_period_start"?: string | null,"extra_vehicles"?: number,"grace_ends_at"?: string | null,"id"?: string,"is_founding"?: boolean,"lock_reason"?: string | null,"locked_plan_id"?: string | null,"locked_price_monthly"?: number | null,"next_period_paid"?: boolean,"pending_billing_cycle"?: Database["public"]['Enums']["billing_cycle"] | null,"pending_extra_vehicles"?: number | null,"pending_plan_id"?: string | null,"plan_id": string,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null
                   }
                   Update: {
-                    "billing_cycle"?: Database["public"]['Enums']["billing_cycle"],"business_id"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"extra_vehicles"?: number,"grace_ends_at"?: string | null,"id"?: string,"is_founding"?: boolean,"locked_price_monthly"?: number | null,"next_period_paid"?: boolean,"pending_billing_cycle"?: Database["public"]['Enums']["billing_cycle"] | null,"pending_extra_vehicles"?: number | null,"pending_plan_id"?: string | null,"plan_id"?: string,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null
+                    "billing_cycle"?: Database["public"]['Enums']["billing_cycle"],"business_id"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"extra_vehicles"?: number,"grace_ends_at"?: string | null,"id"?: string,"is_founding"?: boolean,"lock_reason"?: string | null,"locked_plan_id"?: string | null,"locked_price_monthly"?: number | null,"next_period_paid"?: boolean,"pending_billing_cycle"?: Database["public"]['Enums']["billing_cycle"] | null,"pending_extra_vehicles"?: number | null,"pending_plan_id"?: string | null,"plan_id"?: string,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -214,6 +234,12 @@ isOneToOne: false
       columns: ["business_id"]
 isOneToOne: true
       referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_locked_plan_id_fkey"
+      columns: ["locked_plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "subscriptions_pending_plan_id_fkey"
@@ -228,6 +254,20 @@ isOneToOne: false
       referencedRelation: "plans"
       referencedColumns: ["id"]
     }
+                  ]
+                },"super_admins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"vehicles": {
                   Row: {
@@ -266,6 +306,49 @@ isOneToOne: false
                            },
 "add_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]
+                           },
+"admin_extend_trial":
+{ Args: { "days": number,"shop": string }; Returns: undefined
+                           },
+"admin_founding_price":
+{ Args: { "plan"?: string,"price"?: number,"shop": string }; Returns: undefined
+                           },
+"admin_history":
+{ Args: { "shop": string }; Returns: {
+              "at": string,"id": number,"what": string
+            }[]
+                           },
+"admin_invoices":
+{ Args: { "shop": string }; Returns: {
+              "amount": number,"checkout_id": string,"description": string,"external_ref": string,"id": string,"issued_at": string,"paid_at": string,"payment_method": string,"status": Database["public"]['Enums']["invoice_status"]
+            }[]
+                           },
+"admin_lock":
+{ Args: { "reason": string,"shop": string }; Returns: undefined
+                           },
+"admin_mark_paid":
+{ Args: { "how": string,"invoice": string,"reference"?: string }; Returns: undefined
+                           },
+"admin_quote":
+{ Args: { "shop": string,"want_cycle": Database["public"]['Enums']["billing_cycle"],"want_extra": number,"want_plan": string }; Returns: {
+              "from_then": number,"kind": string,"pay_now": number,"problem": string,"starts": string,"until": string
+            }[]
+                           },
+"admin_record_payment":
+{ Args: { "how": string,"reference"?: string,"seen": number,"shop": string,"want_cycle": Database["public"]['Enums']["billing_cycle"],"want_extra": number,"want_plan": string }; Returns: undefined
+                           },
+"admin_shops":
+{ Args: { "shop"?: string,"show"?: Database["public"]['Enums']["subscription_status"],"typed"?: string }; Returns: {
+              "billing_cycle": Database["public"]['Enums']["billing_cycle"],"car_limit": number,"cars": number,"city": string,"created_at": string,"current_period_end": string,"extra_vehicles": number,"grace_ends_at": string,"id": string,"last_used": string,"lock_reason": string,"locked_plan_id": string,"locked_price_monthly": number,"messenger_url": string,"name": string,"new_bookings": number,"next_period_paid": boolean,"owner_email": string,"owner_name": string,"pending_billing_cycle": Database["public"]['Enums']["billing_cycle"],"pending_extra_vehicles": number,"pending_plan_id": string,"people": number,"plan_id": string,"slug": string,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string
+            }[]
+                           },
+"admin_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "monthly": number,"shops": number,"status": Database["public"]['Enums']["subscription_status"]
+            }[]
+                           },
+"admin_unlock":
+{ Args: { "shop": string }; Returns: undefined
                            },
 "archive_car":
 { Args: { "car": string }; Returns: undefined
@@ -352,6 +435,9 @@ isOneToOne: false
                            },
 "invite_admin":
 { Args: { "invite_email": string }; Returns: undefined
+                           },
+"is_super_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "make_main_car_photo":
 { Args: { "car": string,"photo": string }; Returns: (string)[][]

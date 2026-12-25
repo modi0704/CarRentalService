@@ -2,8 +2,10 @@ import type { ComponentProps } from "react";
 import type { Database } from "@/lib/supabase/types";
 import { Badge } from "./badge";
 
-const badges: Record<
-  Database["public"]["Enums"]["subscription_status"],
+export type PlanStatus = Database["public"]["Enums"]["subscription_status"];
+
+export const planLooks: Record<
+  PlanStatus,
   Pick<ComponentProps<typeof Badge>, "look" | "icon"> & { text: string }
 > = {
   trial: { look: "blue", icon: "clock", text: "Free trial" },
@@ -13,8 +15,8 @@ const badges: Record<
   cancelled: { look: "grey", icon: "cancel", text: "Cancelled" },
 };
 
-export function PlanBadge({ status, children }: { status: keyof typeof badges; children?: string }) {
-  const { look, icon, text } = badges[status];
+export function PlanBadge({ status, children }: { status: PlanStatus; children?: string }) {
+  const { look, icon, text } = planLooks[status];
   return (
     <Badge look={look} icon={icon}>
       {children ?? text}

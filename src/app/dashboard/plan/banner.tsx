@@ -23,10 +23,10 @@ export async function PlanBanner() {
         <SmallIcon name={name} className={`mt-0.5 size-5 ${icon}`} />
         <div>
           <h2 className="font-semibold">{news.title}</h2>
-          <p className="text-row">{isOwner ? news.text : "Only the shop owner can pay. Please tell them."}</p>
+          <p className="text-row">{isOwner || !news.button ? news.text : "Only the shop owner can pay. Please tell them."}</p>
         </div>
       </div>
-      {isOwner && (
+      {isOwner && news.button && (
         <ButtonLink
           href={news.button === "Pay now" ? "/dashboard/plan/change" : "/dashboard/plan#plans"}
           look={news.look === "soon" ? "second" : "main"}

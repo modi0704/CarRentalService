@@ -10,7 +10,7 @@ import { formatPeso } from "@/lib/money";
 export function PlanCards({
   plans,
   mine,
-  own,
+  special,
   startWith,
   cars,
   team,
@@ -19,7 +19,8 @@ export function PlanCards({
   plans: Plan[];
   /** The plan the shop pays for. A free trial has none. */
   mine?: string;
-  own: number | null;
+  /** A founding shop has its own monthly price for one plan. */
+  special: { plan: string; price: number } | null;
   startWith: Cycle;
   cars: number;
   team: number;
@@ -28,11 +29,13 @@ export function PlanCards({
   const [cycle, setCycle] = useState(startWith);
   const costs = plans.map((plan) => {
     const extra = extraNeeded(plan, cars);
+    const own = special?.plan === plan.id ? special.price : null;
     return {
       plan,
       extra,
-      price: planPrice(plan, cycle, 0, plan.id === mine ? own : null),
-      total: planPrice(plan, cycle, extra, plan.id === mine ? own : null),
+      own,
+      price: planPrice(plan, cycle, 0, own),
+      total: planPrice(plan, cycle, extra, own),
     };
   });
   const fits = costs.filter(({ plan }) => plan.max_admin_users === null || plan.max_admin_users >= team);
@@ -63,7 +66,7 @@ export function PlanCards({
         </fieldset>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {costs.map(({ plan, extra, price, total }) => {
+        {costs.map(({ plan, extra, own, price, total }) => {
           const isMine = plan.id === mine;
           return (
             <li
@@ -87,6 +90,11 @@ export function PlanCards({
                 <span className="text-title">{formatPeso(price)}</span>{" "}
                 <span className="text-row text-grey">a {per[cycle]}</span>
               </p>
+              {own !== null && (
+                <p className="text-row font-semibold text-green">
+                  Your special price. Normally {formatPeso(planPrice(plan, cycle))}.
+                </p>
+              )}
               <ul className="mt-2 mb-4 space-y-1.5 text-row">
                 {[room(plan.vehicle_limit), people(plan.max_admin_users)].map((line) => (
                   <li key={line} className="flex gap-2">

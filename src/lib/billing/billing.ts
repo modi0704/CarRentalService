@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getShop } from "../shop/shop";
 import { createClient } from "../supabase/server";
-import type { Cycle } from "./plans";
+import { ownPrice, type Cycle } from "./plans";
 
 export const getPlans = cache(async () => {
   const supabase = await createClient();
@@ -19,13 +19,14 @@ export async function getPlanNow() {
     plan: find(subscription.plan.id),
     cycle: subscription.billing_cycle,
     extra: subscription.extra_vehicles,
-    own: subscription.locked_price_monthly,
+    own: ownPrice(subscription, subscription.plan.id),
   };
+  const nextPlan = subscription.pending_plan_id ?? now.plan.id;
   const next = {
-    plan: find(subscription.pending_plan_id ?? now.plan.id),
+    plan: find(nextPlan),
     cycle: subscription.pending_billing_cycle ?? now.cycle,
     extra: subscription.pending_extra_vehicles ?? now.extra,
-    own: subscription.pending_plan_id ? null : now.own,
+    own: ownPrice(subscription, nextPlan),
   };
   const changes = next.plan !== now.plan || next.cycle !== now.cycle || next.extra !== now.extra;
   return { subscription, plans, now, next, changes };
