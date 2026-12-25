@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RentaKo design preview</title>
+<meta name="claude:search" content="Design preview for RentaKo, a booking app for car rental shops. Shows three sample phone screens (shop booking page, booking status, owner dashboard), 30 flat vector car pictures a shop can start with and swap for its own photo, a tool to try a shop's own colors, and the colors, font, buttons, icons and status badges. Dark blue and yellow, light only. Also called a style guide or UI kit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;
+  --blue-900:#12235A;--blue-700:#1D3A8F;--blue-100:#E6EBF8;
+  --yellow-500:#FFCB2E;--yellow-600:#F5B800;--yellow-100:#FFF1C2;
+  --ink:#161B2E;--grey:#5A6072;--field:#868C9C;--line:#E2E3E8;--page:#F5F5F3;--red:#B3261E;
+  --brand:#12235A;--brand-text:#FFFFFF;--brand-strong:#1D3A8F;--brand-soft:#E6EBF8;
+  --button:#FFCB2E;--button-text:#12235A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue-700);outline-offset:2px}
+.s{width:20px;height:20px;flex:none;fill:currentColor}
+.band{padding:clamp(32px,5vw,64px) max(4vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.top{background:var(--blue-900);color:#fff}
+.top h1{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.top .lead{color:#C9D3F2;max-width:60ch;margin-top:10px}
+.word{font-weight:800;font-size:20px;letter-spacing:-.02em;margin-bottom:28px}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--grey);max-width:62ch;margin:8px 0 24px}
+.grey{color:var(--grey)}.sm{font-size:14px;line-height:1.45}.xs{font-size:13px;line-height:1.4}.b{font-weight:700}
+.row{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}.grow{flex:1}
+
+/* phones */
+.jump{display:none;gap:8px;margin-top:24px;flex-wrap:wrap}
+.jump button{min-height:44px;border:1px solid #5267AE;background:none;color:#fff;border-radius:12px;padding:0 14px;font-weight:600;font-size:14px}
+.jump :focus-visible{outline-color:#fff}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:32px}
+.shot{display:flex;flex-direction:column}
+.shot>h3{font-size:16px;font-weight:700;margin-bottom:12px}
+.phone{flex:1;display:flex;flex-direction:column;background:var(--page);color:var(--ink);border-radius:28px;overflow:hidden;border:6px solid #0A1538;box-shadow:0 24px 48px rgba(4,10,35,.35)}
+@media(max-width:1080px){
+  .jump{display:flex}
+  .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:20px;margin-inline:calc(-1*max(4vw,16px));padding:0 max(4vw,16px) 24px;scroll-padding:0 max(4vw,16px)}
+  .shot{flex:0 0 min(360px,88vw);scroll-snap-align:start}
+}
+.body{padding:16px;display:grid;gap:16px;align-content:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h4{margin:0 0 12px;font-size:17px;line-height:1.4;font-weight:700}
+
+/* shop parts: only brand variables here */
+.shoptop{background:var(--brand);color:var(--brand-text);padding:20px 16px 76px}
+.shoptop .name{font-size:20px;line-height:1.3;font-weight:800;letter-spacing:-.01em}
+.shoptop .row>.s{width:18px;height:18px}
+.msg{border:1px solid currentColor;background:none;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;flex:none}
+.trip{margin-top:-60px}
+.when{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.when>div+div{border-left:1px solid var(--line);padding-left:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:12px}
+.seg span{min-height:36px;display:grid;place-items:center;border-radius:9px;font-size:14px;font-weight:600;color:var(--grey)}
+.seg .on{background:var(--brand-soft);color:var(--brand-strong)}
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:14px;line-height:20px;font-weight:600;flex:none}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--brand-text)}
+.carcard{padding:0;overflow:hidden}
+.pic{position:relative;aspect-ratio:16/10;overflow:hidden}
+.pic{background:var(--brand-soft)}.pic img{width:100%;height:100%;object-fit:cover;display:block}
+[hidden]{display:none!important}
+.tag{position:absolute;right:8px;bottom:6px;background:rgba(255,255,255,.88);color:var(--grey);border-radius:99px;padding:2px 9px;font-size:13px;line-height:18px;font-weight:600}
+.pic .badge{position:absolute;left:12px;top:12px}
+.taken .pic img{filter:grayscale(1);opacity:.5}
+.carcard .txt{padding:14px 16px 16px}
+.facts{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 14px;color:var(--grey);font-size:14px}
+.facts span{display:flex;gap:6px;align-items:center}.facts .s{width:16px;height:16px;color:var(--brand-strong)}
+.price{font-size:20px;line-height:1.3;font-weight:800}
+.link{color:var(--brand-strong);font-weight:700;font-size:14px;background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+
+.btn{min-height:48px;border-radius:12px;border:1px solid transparent;padding:0 20px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.main{background:var(--button);color:var(--button-text)}
+.main:hover{filter:brightness(.95)}
+.second{background:#fff;border-color:var(--field)}
+.danger{background:#fff;border-color:var(--red);color:var(--red)}
+.wide{width:100%}.small{min-height:44px;padding:0 16px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default}
+
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 11px 5px 9px;font-size:13px;line-height:18px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+.badge .s{width:15px;height:15px}
+.held{background:#FFF1C2;color:#7A4B00}.sent{background:#E0E9FF;color:#1D3A8F}.ok{background:#DDF3E4;color:#14603A}
+.trip-on{background:#12235A;color:#fff}.done{background:#E9EAEE;color:#3F4556}.off{background:#FCE3E0;color:#A12A1E}
+.late{background:#fff;color:#5A6072;border-color:#868C9C}
+
+/* status screen */
+.stat{background:var(--brand);color:var(--brand-text);padding:20px 16px 28px}
+.left{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:14px 0 4px}
+.pay{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;margin-bottom:16px}
+.qr{width:96px;height:96px;border:1px dashed var(--field);border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--grey);font-size:13px;line-height:1.3;padding:6px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:13px;line-height:1.3;color:var(--grey)}
+.steps li{list-style:none}
+.steps li::before{content:'';display:block;height:6px;border-radius:9px;background:var(--line);margin-bottom:8px}
+.steps .on{color:var(--ink);font-weight:700}.steps .on::before{background:var(--brand-strong)}
+.lines{display:grid;gap:8px;font-size:14px}
+.lines div{display:flex;justify-content:space-between;gap:16px}
+.lines dt{color:var(--grey)}.lines dd{font-weight:600;text-align:right}
+.lines .tot{border-top:1px solid var(--line);padding-top:10px;font-size:17px}.lines .tot *{color:var(--ink);font-weight:800}
+
+/* dashboard */
+.dash{background:var(--blue-900);color:#fff;padding:20px 16px 68px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.nums b{display:block;font-size:28px;line-height:1.1;font-weight:800}
+.nums span{font-size:13px;line-height:1.3;color:#C9D3F2;display:block;margin-top:4px}
+.menu{margin-top:-52px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding:16px 8px}
+.menu div{display:grid;align-content:start;justify-items:center;gap:6px;font-size:13px;line-height:1.25;font-weight:600;text-align:center}
+.ic{width:48px;height:48px;border-radius:14px;background:var(--blue-100);color:var(--blue-700);display:grid;place-items:center;flex:none}
+.ic img{width:30px;height:30px}
+.list{padding:4px 14px}.list>.row{padding:10px 0}.list>.row+.row{border-top:1px solid var(--line)}
+.dashbody{gap:12px}
+.dashbody h4{margin:4px 0 -4px;font-size:15px;font-weight:700}
+.tabbar{margin-top:auto;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px 10px}
+.tabbar div{display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.3;font-weight:600;color:var(--grey)}
+.tabbar .on{color:var(--blue-700)}.tabbar img{width:26px;height:26px;filter:grayscale(1);opacity:.55}.tabbar .on img{filter:none;opacity:1}
+
+/* starter pictures */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}
+.grid button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:0 0 10px;overflow:hidden;font-size:13px;line-height:1.35;font-weight:600;text-align:center}
+.grid button img{display:block;width:100%;background:var(--blue-100);margin-bottom:8px;aspect-ratio:16/10}
+.grid button[aria-pressed=true]{outline:3px solid var(--blue-700);outline-offset:-1px}
+.add{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;max-width:420px;width:100%;justify-self:center;display:grid;gap:14px}
+.add .pic{border-radius:14px}
+.add select{width:100%;min-height:48px;border:1px solid var(--field);border-radius:12px;padding:0 12px;background:#fff;font:inherit;font-size:16px}
+.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.filebtn:focus-within{outline:3px solid var(--blue-700);outline-offset:2px}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:18px 10px;text-align:center;font-size:13px;line-height:1.3;font-weight:600}
+.icons span{display:grid;place-items:center;width:68px;height:68px;border-radius:18px;background:var(--blue-100);margin:0 auto 7px}.icons img{width:44px;height:44px}
+
+/* lower bands */
+.page{background:var(--page)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.sets{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.set{display:flex;align-items:center;gap:10px;min-height:48px;border:1px solid var(--field);border-radius:12px;background:#fff;padding:0 14px 0 8px;font-weight:600;font-size:14px}
+.set[aria-pressed=true]{border:2px solid var(--blue-700);padding:0 13px 0 7px}
+.set i{display:flex}.set i span{width:26px;height:26px;border-radius:8px;border:2px solid #fff}.set i span+span{margin-left:-8px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.pick label{font-size:14px;font-weight:600}
+.pick input{display:block;width:100%;height:48px;margin-top:6px;border:1px solid var(--field);border-radius:12px;background:#fff;padding:6px}
+.demo{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--page);max-width:420px;width:100%;justify-self:center}
+.sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.sw div{padding:72px 12px 12px;font-size:14px;line-height:1.35;font-weight:700}
+.sw small{display:block;font-size:13px;font-weight:500}
+@media(max-width:820px){.sw{grid-template-columns:repeat(2,minmax(0,1fr))}.sw div{padding-top:44px}}
+.type p+p{margin-top:14px}
+.kit{display:grid;gap:16px}
+.kit h3{font-size:20px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.f label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.f input{width:100%;min-height:48px;border:1px solid var(--field);border-radius:12px;padding:0 14px;background:#fff;font-size:16px}
+.f .bad{border:2px solid var(--red)}
+.err{color:var(--red);font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center;margin-top:6px}.err .s{width:16px;height:16px}
+.up{border:1px dashed var(--field);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center;background:#fff}
+.stlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,56px)}
+.stlist div{display:grid;grid-template-columns:186px 1fr;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+@media(max-width:820px){.stlist{grid-template-columns:minmax(0,1fr)}}
+.foot{background:var(--blue-900);color:#C9D3F2;font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="in">
+  <div class="word">RentaKo</div>
+  <h1>Look and theme preview</h1>
+  <p class="lead">Sample screens with made-up shops, names and prices. The buttons in the screens don't do anything yet.</p>
+  <div class="jump" id="jump">
+    <button data-to="0">Booking page</button><button data-to="1">Booking status</button><button data-to="2">Owner dashboard</button>
+  </div>
+  <div class="phones" id="phones">
+
+    <section class="shot"><h3>Shop booking page (renter)</h3><div class="phone">
+      <div class="shoptop"><div class="row sp">
+        <div class="grow"><div class="name">Kalye Uno Car Rental</div><div class="sm">Cotabato City</div></div>
+        <div class="msg"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2.500h14a3.500 3.500 0 0 1 3.500 3.500v8.500A3.500 3.500 0 0 1 19 18h-6l-5 4.200c-.6.500-1.500.1-1.500-.700V18H5a3.500 3.500 0 0 1-3.500-3.500V6A3.500 3.500 0 0 1 5 2.500zM7.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM12 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM16.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z"/></svg>Message</div>
+      </div></div>
+      <div class="body">
+        <div class="card trip">
+          <div class="when">
+            <div><div class="xs grey">Pickup</div><div class="b sm">Dec 27, 2026</div><div class="sm">8:00 AM</div></div>
+            <div><div class="xs grey">Return</div><div class="b sm">Dec 29, 2026</div><div class="sm">8:00 AM</div></div>
+          </div>
+          <div class="seg"><span class="on">Self-drive</span><span>With driver</span></div>
+          <div class="seg"><span>In town</span><span class="on">Out of town</span></div>
+        </div>
+        <div class="chips"><span class="chip on">All cars</span><span class="chip">Sedan</span><span class="chip">7-seater</span><span class="chip">Van</span></div>
+        <div id="cars" class="kit"></div>
+        <p class="xs grey" style="text-align:center">Powered by RentaKo</p>
+      </div>
+    </div></section>
+
+    <section class="shot"><h3>Booking status (renter)</h3><div class="phone">
+      <div class="stat">
+        <span class="badge held"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10.600 6h2.800v5.300l3.700 2.700-1.700 2.300-4.800-3.500z"/></svg>Waiting for payment</span>
+        <div class="left">9 hrs 42 min left</div>
+        <div class="sm">Pay before Dec 25, 2026, 2:00 AM to keep this car.</div>
+      </div>
+      <div class="body">
+        <div class="card">
+          <h4>Send ₱500 by GCash</h4>
+          <div class="pay">
+            <div class="qr">Shop's QR code here</div>
+            <div><div class="xs grey">Kalye Uno Car Rental</div><div class="b">0917 555 0142</div>
+              <div class="link"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.500 1.500h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2zM3.800 6.500a1.300 1.300 0 0 1 1.300 1.300v12.100h10.600a1.300 1.300 0 0 1 0 2.600H4.500a2 2 0 0 1-2-2V7.800a1.300 1.300 0 0 1 1.300-1.300z"/></svg>Copy number</div></div>
+          </div>
+          <div class="btn main wide"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.900 1.900l5 5.400c.6.600.1 1.700-.7 1.700h-3v5.500a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1V9h-3c-.8 0-1.300-1.100-.7-1.700l5-5.400a1.200 1.200 0 0 1 1.800 0zM2.500 15.500a1.500 1.500 0 0 1 3 0V19h13v-3.500a1.500 1.500 0 0 1 3 0V20a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/></svg>Upload receipt</div>
+        </div>
+        <div class="card"><ul class="steps"><li class="on">Reserved</li><li>Payment checked</li><li>Pickup</li><li>Return</li></ul></div>
+        <div class="card">
+          <h4>Toyota Vios 2023</h4>
+          <dl class="lines">
+            <div><dt>Booking number</dt><dd>RK-2026-4821</dd></div>
+            <div><dt>Pickup</dt><dd>Dec 27, 2026, 8:00 AM</dd></div>
+            <div><dt>Return</dt><dd>Dec 29, 2026, 8:00 AM</dd></div>
+            <div><dt>Rent, 2 days</dt><dd>₱3,000</dd></div>
+            <div><dt>Out-of-town charge</dt><dd>₱600</dd></div>
+            <div class="tot"><dt>Total</dt><dd>₱3,600</dd></div>
+            <div><dt>Pay now</dt><dd>₱500</dd></div>
+            <div><dt>Pay at pickup</dt><dd>₱3,100</dd></div>
+            <div><dt>Security deposit, returned after</dt><dd>₱3,000</dd></div>
+          </dl>
+        </div>
+        <div class="btn second wide"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2.500h14a3.500 3.500 0 0 1 3.500 3.500v8.500A3.500 3.500 0 0 1 19 18h-6l-5 4.200c-.6.500-1.500.1-1.500-.700V18H5a3.500 3.500 0 0 1-3.500-3.500V6A3.500 3.500 0 0 1 5 2.500zM7.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM12 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM16.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z"/></svg>Message the shop</div>
+        <div class="btn wide" style="color:var(--red)">Cancel booking</div>
+      </div>
+    </div></section>
+
+    <section class="shot"><h3>Dashboard home (shop owner)</h3><div class="phone">
+      <div class="dash">
+        <div class="b" style="font-size:18px">Kalye Uno Car Rental</div><div class="sm" style="color:#C9D3F2">Today, Dec 24, 2026</div>
+        <div class="nums"><div><b>2</b><span>Receipts to check</span></div><div><b>2</b><span>Pickups today</span></div><div><b>1</b><span>Return today</span></div></div>
+      </div>
+      <div class="body dashbody">
+        <div class="card menu" id="menu"></div>
+        <h4>Receipts to check</h4>
+        <div class="card list">
+          <div class="row"><div class="grow"><div class="b sm">Maria Santos, ₱500</div><div class="xs grey">Vios, Dec 27 to Dec 29</div></div><div class="btn second small">Check</div></div>
+          <div class="row"><div class="grow"><div class="b sm">Jun Abad, ₱500</div><div class="xs grey">Hiace, Jan 2 to Jan 3</div></div><div class="btn second small">Check</div></div>
+        </div>
+        <h4>Today</h4>
+        <div class="card list">
+          <div class="row"><div class="b sm" style="width:68px">9:00 AM</div><div class="grow"><div class="b sm">Liza Ramos</div><div class="xs grey">Pickup, Honda City</div></div><svg class="s" viewBox="0 0 24 24" style="color:var(--grey)"><path fill-rule="evenodd" d="M7.700 3.700a1.500 1.500 0 0 1 2.100-2.100l9.300 9.300a1.500 1.500 0 0 1 0 2.200l-9.300 9.300a1.500 1.500 0 0 1-2.100-2.100L15.900 12z"/></svg></div>
+          <div class="row"><div class="b sm" style="width:68px">1:00 PM</div><div class="grow"><div class="b sm">Ali Musa</div><div class="xs grey">Return, Toyota Innova</div></div><svg class="s" viewBox="0 0 24 24" style="color:var(--grey)"><path fill-rule="evenodd" d="M7.700 3.700a1.500 1.500 0 0 1 2.100-2.100l9.300 9.300a1.500 1.500 0 0 1 0 2.200l-9.300 9.300a1.500 1.500 0 0 1-2.100-2.100L15.900 12z"/></svg></div>
+          <div class="row"><div class="b sm" style="width:68px">3:30 PM</div><div class="grow"><div class="b sm">Rey Cruz</div><div class="xs grey">Pickup, Mitsubishi Mirage</div></div><svg class="s" viewBox="0 0 24 24" style="color:var(--grey)"><path fill-rule="evenodd" d="M7.700 3.700a1.500 1.500 0 0 1 2.100-2.100l9.300 9.300a1.500 1.500 0 0 1 0 2.200l-9.300 9.300a1.500 1.500 0 0 1-2.100-2.100L15.900 12z"/></svg></div>
+        </div>
+        <div class="card row sp"><div><div class="xs grey">Earned in December</div><div class="price">₱48,600</div></div><div class="link" style="color:var(--blue-700)">Reports<svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.700 3.700a1.500 1.500 0 0 1 2.100-2.100l9.300 9.300a1.500 1.500 0 0 1 0 2.200l-9.300 9.300a1.500 1.500 0 0 1-2.100-2.100L15.900 12z"/></svg></div></div>
+      </div>
+      <div class="tabbar" id="tabbar"></div>
+    </div></section>
+  </div>
+</div></header>
+
+<section class="band"><div class="in">
+  <div class="two">
+    <div>
+      <h2>Starter car pictures</h2>
+      <p class="sub">A shop picks the car model and gets a picture right away. They can change it to their own photo any time. Renters see a small "Sample picture" label until then.</p>
+      <p class="sub">Try it: choose a car, then use any photo from your phone or PC. The photo stays on your device.</p>
+    </div>
+    <div class="add" id="add">
+      <div class="b" style="font-size:17px">Add a car</div>
+      <div class="pic"><img id="addPic" src="design-assets/cars/toyota-vios.svg" alt="Chosen car picture"><span class="tag" id="addTag">Sample picture</span></div>
+      <div><label for="addCar" class="sm b" style="display:block;margin-bottom:6px">Car model</label><select id="addCar"></select></div>
+      <div class="btns"><label class="btn second small filebtn">Use my own photo<input type="file" id="addFile" accept="image/*" aria-label="Use my own photo"></label><button class="btn small" id="addBack" style="color:var(--blue-700)" hidden>Use sample again</button></div>
+    </div>
+  </div>
+  <div class="grid" id="grid" style="margin-top:32px"></div>
+</div></section>
+
+<section class="band page"><div class="in two">
+  <div>
+    <h2>Premium shops can use their own colors</h2>
+    <p class="sub">Pick a color and watch the sample change. The app chooses white or dark text by itself, so it always stays readable. Badge colors never change.</p>
+    <div class="sets" id="sets"></div>
+    <div class="pick">
+      <label for="cMain">Main color<input type="color" id="cMain" value="#12235A"></label>
+      <label for="cBtn">Button color<input type="color" id="cBtn" value="#FFCB2E"></label>
+    </div>
+  </div>
+  <div class="demo" id="demo">
+    <div class="shoptop"><div class="row sp"><div><div class="name">Your shop name</div><div class="sm">Your city</div></div><div class="msg"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2.500h14a3.500 3.500 0 0 1 3.500 3.500v8.500A3.500 3.500 0 0 1 19 18h-6l-5 4.200c-.6.500-1.500.1-1.500-.700V18H5a3.500 3.500 0 0 1-3.500-3.500V6A3.500 3.500 0 0 1 5 2.500zM7.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM12 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM16.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z"/></svg>Message</div></div></div>
+    <div class="body" style="margin-top:-60px"><div id="demoCar"></div>
+      <div class="btn main wide">Reserve this car</div>
+      <div class="row sp"><span class="badge ok"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10.700 17.300l7.600-7.700-2-2-5.600 5.700-2.900-2.900-2 2z"/></svg>Confirmed</span><span class="link">See my booking<svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.700 3.700a1.500 1.500 0 0 1 2.100-2.100l9.300 9.300a1.500 1.500 0 0 1 0 2.200l-9.300 9.300a1.500 1.500 0 0 1-2.100-2.100L15.900 12z"/></svg></span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Colors</h2>
+  <p class="sub">Dark blue for the top area, yellow for the one main button on each screen.</p>
+  <div class="sw" id="sw"></div>
+</div></section>
+
+<section class="band page"><div class="in two">
+  <div class="type">
+    <h2>Font</h2>
+    <p class="sub">Plus Jakarta Sans. Round, open letters that are easy to read on small phones.</p>
+    <p style="font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em">Find a car for Dec 27, 2026</p>
+    <p style="font-size:20px;line-height:26px;font-weight:700">Toyota Vios, ₱3,600 for 2 days</p>
+    <p>Main text looks like this. Your reservation fee is part of the total, and the security deposit is returned after the trip.</p>
+    <p class="sm grey">Small text for labels and details. Nothing goes smaller than 13.</p>
+  </div>
+  <div class="kit">
+    <h2>Buttons and forms</h2>
+    <div class="btns">
+      <button class="btn main">Reserve this car</button><button class="btn second">Change dates</button>
+      <button class="btn danger">Cancel booking</button><button class="btn main" disabled>Sending…</button>
+    </div>
+    <div class="f"><label for="fName">Full name</label><input id="fName" autocomplete="off" value="Maria Santos"></div>
+    <div class="f"><label for="fPhone">Mobile number</label><input id="fPhone" class="bad" autocomplete="off" inputmode="tel" value="0917 555 01"><div class="err"><svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10.500 6h3v7.500h-3zM10.500 15.300h3v3h-3z"/></svg>Enter an 11-digit mobile number.</div></div>
+    <div class="up"><span class="ic"><img src="design-assets/icons/camera.svg" alt=""></span><div><div class="b">Photo of your ID</div><div class="sm grey">Only the shop can see this.</div></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Icons</h2>
+  <p class="sub">Simple filled shapes in the RentaKo colors. The car types at the end are for filters, and for cars that have no starter picture.</p>
+  <div class="icons" id="icons"></div>
+</div></section>
+
+<section class="band page"><div class="in">
+  <h2>Booking status</h2>
+  <p class="sub">Every status has its own color, icon and word, so nobody has to guess.</p>
+  <div class="stlist" id="st"></div>
+</div></section>
+
+<footer class="band foot"><div class="in">The logo comes later, so the name is plain text for now. Car pictures are simplified drawings, without brand logos. Full rules are in RENTAKO_DESIGN.md.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), SM={"clock":"M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10.600 6h2.800v5.300l3.700 2.700-1.700 2.300-4.800-3.500z","receipt":"M4.500 3a1.500 1.500 0 0 1 1.500-1.500h12A1.500 1.500 0 0 1 19.500 3v19.500L17 20.700l-2.500 1.800-2.500-1.800-2.500 1.800L7 20.700l-2.500 1.800zM8 6.200v2.500h8V6.200zM8 11.500V14h8v-2.500z","check":"M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10.700 17.300l7.600-7.700-2-2-5.600 5.700-2.900-2.900-2 2z","car":"M7.300 3.500h9.400a2 2 0 0 1 1.900 1.300L20.400 10a3 3 0 0 1 1.600 2.700V18a1 1 0 0 1-1 1v1.500a1 1 0 0 1-1 1h-1.800a1 1 0 0 1-1-1V19H6.800v1.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V19a1 1 0 0 1-1-1v-5.300A3 3 0 0 1 3.600 10l1.800-5.200a2 2 0 0 1 1.900-1.300zM7.800 6l-1.300 3.700h11L16.200 6zM6.500 12.500a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zM17.500 12.500a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z","flag":"M4 2.800a1.300 1.300 0 0 1 2.600 0V3.500h12.300c1 0 1.500 1 1 1.900L17.500 9l2.400 3.600c.5.900 0 1.900-1 1.900H6.600v6.700a1.300 1.300 0 0 1-2.600 0z","cancel":"M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM8.700 6.700L12 10l3.300-3.300 2 2L14 12l3.300 3.300-2 2L12 14l-3.300 3.300-2-2L10 12 6.700 8.700z","expired":"M5.500 1.500h13a1 1 0 0 1 1 1v1.700a1 1 0 0 1-1 1h-.6c-.2 2.900-1.500 5-3.700 6.800 2.200 1.800 3.500 3.900 3.700 6.800h.6a1 1 0 0 1 1 1v1.700a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-1.700a1 1 0 0 1 1-1h.6c.2-2.900 1.500-5 3.700-6.800-2.200-1.800-3.500-3.900-3.700-6.800h-.6a1 1 0 0 1-1-1V2.500a1 1 0 0 1 1-1zM8.700 5.200c.3 1.800 1.400 3.200 3.300 4.700 1.900-1.500 3-2.900 3.300-4.700z","seats":"M12 2a4.800 4.800 0 1 0 0 9.600A4.800 4.800 0 0 0 12 2zM12 13c-5.300 0-9 3.300-9 8a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1c0-4.700-3.700-8-9-8z","fuel":"M4 2.500h9.500A1.500 1.500 0 0 1 15 4v8h1.200a2.300 2.300 0 0 1 2.300 2.300v3.200a.8.8 0 0 0 1.600 0V9.800l-2.700-2.700 1.600-1.700 2.900 2.900c.4.400.6.900.6 1.400v7.800a3.200 3.200 0 0 1-6.400 0v-3H15V21a1 1 0 0 1-1 1H3.500a1 1 0 0 1-1-1V4A1.500 1.500 0 0 1 4 2.500zM5.300 5.300v4.900h6.900V5.300z","gears":"M5 2.500a2.500 2.500 0 0 1 1.300 4.600v3.600h4.400V7.100a2.500 2.500 0 1 1 2.600 0v3.600h4.400V7.100a2.500 2.500 0 1 1 2.600 0v4.700a1.500 1.500 0 0 1-1.500 1.500h-5.500v3.600a2.500 2.500 0 1 1-2.600 0v-3.600H6.300v3.600a2.500 2.500 0 1 1-2.600 0V7.100A2.500 2.500 0 0 1 5 2.500z","message":"M5 2.500h14a3.500 3.500 0 0 1 3.500 3.500v8.500A3.500 3.500 0 0 1 19 18h-6l-5 4.200c-.6.500-1.500.1-1.500-.700V18H5a3.500 3.500 0 0 1-3.500-3.500V6A3.500 3.500 0 0 1 5 2.500zM7.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM12 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM16.500 8.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z","upload":"M12.900 1.900l5 5.400c.6.600.1 1.700-.7 1.700h-3v5.500a1 1 0 0 1-1 1h-2.400a1 1 0 0 1-1-1V9h-3c-.8 0-1.300-1.100-.7-1.700l5-5.400a1.200 1.200 0 0 1 1.800 0zM2.500 15.500a1.500 1.500 0 0 1 3 0V19h13v-3.500a1.500 1.500 0 0 1 3 0V20a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z","copy":"M9.500 1.500h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2zM3.800 6.500a1.300 1.300 0 0 1 1.300 1.300v12.100h10.600a1.300 1.300 0 0 1 0 2.600H4.500a2 2 0 0 1-2-2V7.800a1.300 1.300 0 0 1 1.300-1.300z","warning":"M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10.500 6h3v7.500h-3zM10.500 15.300h3v3h-3z","booked":"M7.500 1.500A1.300 1.300 0 0 1 8.800 2.800v.7h6.400v-.7a1.300 1.300 0 0 1 2.600 0v.7H19a2.500 2.500 0 0 1 2.500 2.500v14a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 20V6A2.500 2.500 0 0 1 5 3.500h1.200v-.7a1.300 1.300 0 0 1 1.300-1.300zM9 9.700l-1.800 1.800 3 3-3 3L9 19.300l3-3 3 3 1.800-1.800-3-3 3-3L15 9.700l-3 3z","next":"M7.700 3.700a1.500 1.500 0 0 1 2.100-2.100l9.300 9.300a1.500 1.500 0 0 1 0 2.200l-9.300 9.300a1.500 1.500 0 0 1-2.100-2.100L15.900 12z"},ic=n=>`<svg class="s" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${SM[n]}"/></svg>`,big=n=>`<img src="design-assets/icons/${n}.svg" alt="">`;
+const CARS=[["toyota-vios","Toyota Vios"],["mitsubishi-mirage-g4","Mitsubishi Mirage G4"],["honda-city","Honda City"],["nissan-almera","Nissan Almera"],["hyundai-accent","Hyundai Accent"],["toyota-wigo","Toyota Wigo"],["honda-brio","Honda Brio"],["mitsubishi-xpander","Mitsubishi Xpander"],["toyota-avanza","Toyota Avanza"],["toyota-innova","Toyota Innova"],["toyota-innova-zenix","Toyota Innova Zenix"],["toyota-veloz","Toyota Veloz"],["toyota-rush","Toyota Rush"],["honda-br-v","Honda BR-V"],["hyundai-stargazer","Hyundai Stargazer"],["toyota-raize","Toyota Raize"],["toyota-corolla-cross","Toyota Corolla Cross"],["suzuki-jimny","Suzuki Jimny"],["toyota-fortuner","Toyota Fortuner"],["mitsubishi-montero-sport","Mitsubishi Montero Sport"],["ford-everest","Ford Everest"],["toyota-hilux","Toyota Hilux"],["ford-ranger","Ford Ranger"],["nissan-navara","Nissan Navara"],["mitsubishi-strada","Mitsubishi Strada"],["toyota-hiace-commuter","Toyota HiAce Commuter"],["toyota-hiace-grandia","Toyota HiAce Grandia"],["nissan-urvan","Nissan Urvan"],["hyundai-staria","Hyundai Staria"],["mitsubishi-l300","Mitsubishi L300"]];
+const pic=id=>`<img src="design-assets/cars/${id}.svg" alt="Drawing of a ${CARS.find(c=>c[0]===id)[1]}" loading="lazy">`;
+const card=(o,id)=>`<div class="card carcard ${o.until?'taken':''}"><div class="pic">${pic(o.t)}<span class="tag">Sample picture</span>${o.until?`<span class="badge done">${ic('booked')}Booked</span>`:`<span class="badge ok">${ic('check')}Available</span>`}</div>
+<div class="txt"><div class="b" style="font-size:17px">${o.n}</div><div class="facts"><span>${ic('gears')}${o.g}</span><span>${ic('seats')}${o.s} seats</span><span>${ic('fuel')}${o.f}</span></div>
+${o.until?`<div class="b sm">Free again on ${o.until}</div>`:`<div class="row sp"><div><div class="price">${o.p}</div><div class="xs grey">${o.d}</div></div><span class="link">See car${ic('next')}</span></div>`}</div></div>`;
+const vios={t:'toyota-vios',n:'Toyota Vios 2023',g:'Automatic',s:5,f:'Gasoline',p:'₱3,600',d:'2 days, out of town'};
+$('cars').innerHTML=card(vios,1)+card({t:'mitsubishi-xpander',n:'Mitsubishi Xpander 2024',g:'Automatic',s:7,f:'Gasoline',until:'Dec 30, 2026'},2);
+$('demoCar').innerHTML=card(vios,3);
+
+$('menu').innerHTML=[['bookings','Bookings'],['calendar','Calendar'],['cars','Cars'],['block-dates','Block dates'],['reports','Reports'],['team','Team'],['plan','Plan'],['settings','Settings']].map(([i,n])=>`<div><span class="ic">${big(i)}</span>${n}</div>`).join('');
+$('tabbar').innerHTML=[['home','Home'],['bookings','Bookings'],['calendar','Calendar'],['cars','Cars'],['more','More']].map(([i,n],k)=>`<div class="${k?'':'on'}">${big(i)}${n}</div>`).join('');
+$('sw').innerHTML=[['#12235A','Dark blue','#fff'],['#1D3A8F','Blue','#fff'],['#E6EBF8','Soft blue','#161B2E'],['#FFCB2E','Yellow','#12235A'],['#FFF1C2','Soft yellow','#161B2E'],['#F5F5F3','Page','#161B2E']].map(([h,n,t])=>`<div style="background:${h};color:${t}">${n}<small>${h}</small></div>`).join('');
+$('st').innerHTML=[['held','clock','Waiting for payment','Reserved. The renter has not paid yet.'],['sent','receipt','Checking payment','Receipt uploaded. The shop needs to check it.'],['ok','check','Confirmed','Payment approved. Waiting for pickup.'],['trip-on','car','On trip','The renter has the car.'],['done','flag','Completed','The car is back.'],['off','cancel','Cancelled','Stopped by the renter or the shop.'],['late','expired','Expired','Not paid in time. The car is free again.']].map(([c,i,n,d])=>`<div><span><span class="badge ${c}">${ic(i)}${n}</span></span><span>${d}</span></div>`).join('');
+
+// starter pictures
+$('addCar').innerHTML=CARS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('grid').innerHTML=CARS.map(c=>`<button data-id="${c[0]}"><img src="design-assets/cars/${c[0]}.svg" alt="" loading="lazy">${c[1]}</button>`).join('');
+let own='';
+const choose=id=>{if(own){URL.revokeObjectURL(own);own=''}$('addCar').value=id;$('addPic').src=`design-assets/cars/${id}.svg`;$('addTag').hidden=false;$('addBack').hidden=true;$('addFile').value='';
+  document.querySelectorAll('#grid button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id))};
+$('addCar').onchange=e=>choose(e.target.value);
+$('addBack').onclick=()=>choose($('addCar').value);
+$('grid').onclick=e=>{const b=e.target.closest('button');if(b){choose(b.dataset.id);$('add').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+$('addFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(own)URL.revokeObjectURL(own);own=URL.createObjectURL(f);$('addPic').src=own;$('addTag').hidden=true;$('addBack').hidden=false};
+choose('toyota-vios');
+$('icons').innerHTML=[["home","Home"],["bookings","Bookings"],["calendar","Calendar"],["cars","Cars"],["block-dates","Block dates"],["reports","Reports"],["team","Team"],["plan","Plan"],["settings","Settings"],["more","More"],["receipt","Receipt"],["payment","Payment"],["deposit","Deposit"],["message","Message"],["alerts","Alerts"],["search","Search"],["location","Place"],["phone","Phone"],["camera","Photo"],["upload","Upload"],["id-card","ID"],["driver","Driver"],["key","Pickup"],["lock","Locked"],["sedan","Sedan"],["hatchback","Hatchback"],["suv","SUV"],["7-seater","7-seater"],["pickup","Pickup truck"],["van","Van"]].map(([i,n])=>`<div><span>${big(i)}</span>${n}</div>`).join('');
+
+// shop colors
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), hex=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const c=rgb(h).map(v=>v/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const con=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const mix=(a,b,p)=>hex(rgb(a).map((v,i)=>v*p+rgb(b)[i]*(1-p)));
+const on=h=>con('#FFFFFF',h)>=con('#161B2E',h)?'#FFFFFF':'#161B2E';
+const sets=[['RentaKo','#12235A','#FFCB2E'],['Green','#0F6B4F','#0F6B4F'],['Red','#B4232C','#161B2E'],['Sky','#38B6E8','#12304A'],['Black','#1C1C1E','#E8E3D8']];
+const paint=()=>{const m=$('cMain').value,b=$('cBtn').value,s=$('demo').style;let g=m;while(con(g,'#FFFFFF')<4.5||con(g,mix(m,'#FFFFFF',.1))<4.5)g=mix(g,'#000000',.93);
+  s.setProperty('--brand',m);s.setProperty('--brand-text',on(m));s.setProperty('--brand-strong',g);s.setProperty('--brand-soft',mix(m,'#FFFFFF',.1));s.setProperty('--button',b);s.setProperty('--button-text',on(b));
+  document.querySelectorAll('.set').forEach((e,i)=>e.setAttribute('aria-pressed',sets[i][1].toLowerCase()===m.toLowerCase()&&sets[i][2].toLowerCase()===b.toLowerCase()));
+  try{localStorage.setItem('rk-colors',JSON.stringify([m,b]))}catch(e){}};
+$('sets').innerHTML=sets.map(([n,m,b],i)=>`<button class="set" data-i="${i}"><i><span style="background:${m}"></span><span style="background:${b}"></span></i>${n}</button>`).join('');
+$('sets').onclick=e=>{const b=e.target.closest('.set');if(!b)return;$('cMain').value=sets[b.dataset.i][1];$('cBtn').value=sets[b.dataset.i][2];paint()};
+$('cMain').oninput=$('cBtn').oninput=paint;
+try{const v=JSON.parse(localStorage.getItem('rk-colors'));if(v){$('cMain').value=v[0];$('cBtn').value=v[1]}}catch(e){}
+paint();
+
+$('jump').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=$('phones'),t=p.children[b.dataset.to];p.scrollTo({left:t.offsetLeft-p.offsetLeft-16,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+}
+</script>
+</body>
+</html>

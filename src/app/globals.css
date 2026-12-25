@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../../docs";
 
 /* All values come from RENTAKO_DESIGN.md. Tailwind's own colors, sizes and
    corners are switched off so nothing outside the design can slip in. */

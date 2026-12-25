@@ -9,8 +9,29 @@ if not errorlevel 1 (
   exit /b 0
 )
 
+where node >nul 2>&1
+if errorlevel 1 (
+  echo Node.js is missing. Install it from https://nodejs.org, then try again.
+  pause
+  exit /b 1
+)
+if not exist node_modules\next echo Getting RentaKo ready for this computer. This can take a few minutes...
+call npm install --no-audit --no-fund >"%TEMP%\rentako-install.log" 2>&1
+if not exist node_modules\next (
+  type "%TEMP%\rentako-install.log"
+  echo.
+  echo The download did not work. Check your internet, then try again.
+  pause
+  exit /b 1
+)
+
 docker info >nul 2>&1
 if not errorlevel 1 goto database
+if not exist "%ProgramFiles%\Docker\Docker\Docker Desktop.exe" (
+  echo Docker Desktop is missing. Install it from https://www.docker.com, then try again.
+  pause
+  exit /b 1
+)
 echo Starting Docker. This can take a minute or two...
 start "" "%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
 set /a tries=0
@@ -26,9 +47,10 @@ pause
 exit /b 1
 
 :database
-echo Starting the database...
+echo Starting the database. The first time this takes a few minutes...
 call npm run db:start >"%TEMP%\rentako-start.log" 2>&1
 if not errorlevel 1 call npm run db:update >>"%TEMP%\rentako-start.log" 2>&1
+if not errorlevel 1 node tools\first-start.mjs >>"%TEMP%\rentako-start.log" 2>&1
 if errorlevel 1 (
   type "%TEMP%\rentako-start.log"
   echo.

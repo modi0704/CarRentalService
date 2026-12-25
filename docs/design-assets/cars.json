@@ -1,0 +1,182 @@
+[
+ {
+  "id": "toyota-vios",
+  "name": "Toyota Vios",
+  "file": "cars/toyota-vios.svg",
+  "type": "Sedan"
+ },
+ {
+  "id": "mitsubishi-mirage-g4",
+  "name": "Mitsubishi Mirage G4",
+  "file": "cars/mitsubishi-mirage-g4.svg",
+  "type": "Sedan"
+ },
+ {
+  "id": "honda-city",
+  "name": "Honda City",
+  "file": "cars/honda-city.svg",
+  "type": "Sedan"
+ },
+ {
+  "id": "nissan-almera",
+  "name": "Nissan Almera",
+  "file": "cars/nissan-almera.svg",
+  "type": "Sedan"
+ },
+ {
+  "id": "hyundai-accent",
+  "name": "Hyundai Accent",
+  "file": "cars/hyundai-accent.svg",
+  "type": "Sedan"
+ },
+ {
+  "id": "toyota-wigo",
+  "name": "Toyota Wigo",
+  "file": "cars/toyota-wigo.svg",
+  "type": "Hatchback"
+ },
+ {
+  "id": "honda-brio",
+  "name": "Honda Brio",
+  "file": "cars/honda-brio.svg",
+  "type": "Hatchback"
+ },
+ {
+  "id": "mitsubishi-xpander",
+  "name": "Mitsubishi Xpander",
+  "file": "cars/mitsubishi-xpander.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "toyota-avanza",
+  "name": "Toyota Avanza",
+  "file": "cars/toyota-avanza.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "toyota-innova",
+  "name": "Toyota Innova",
+  "file": "cars/toyota-innova.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "toyota-innova-zenix",
+  "name": "Toyota Innova Zenix",
+  "file": "cars/toyota-innova-zenix.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "toyota-veloz",
+  "name": "Toyota Veloz",
+  "file": "cars/toyota-veloz.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "toyota-rush",
+  "name": "Toyota Rush",
+  "file": "cars/toyota-rush.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "honda-br-v",
+  "name": "Honda BR-V",
+  "file": "cars/honda-br-v.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "hyundai-stargazer",
+  "name": "Hyundai Stargazer",
+  "file": "cars/hyundai-stargazer.svg",
+  "type": "7-seater"
+ },
+ {
+  "id": "toyota-raize",
+  "name": "Toyota Raize",
+  "file": "cars/toyota-raize.svg",
+  "type": "SUV"
+ },
+ {
+  "id": "toyota-corolla-cross",
+  "name": "Toyota Corolla Cross",
+  "file": "cars/toyota-corolla-cross.svg",
+  "type": "SUV"
+ },
+ {
+  "id": "suzuki-jimny",
+  "name": "Suzuki Jimny",
+  "file": "cars/suzuki-jimny.svg",
+  "type": "SUV"
+ },
+ {
+  "id": "toyota-fortuner",
+  "name": "Toyota Fortuner",
+  "file": "cars/toyota-fortuner.svg",
+  "type": "SUV"
+ },
+ {
+  "id": "mitsubishi-montero-sport",
+  "name": "Mitsubishi Montero Sport",
+  "file": "cars/mitsubishi-montero-sport.svg",
+  "type": "SUV"
+ },
+ {
+  "id": "ford-everest",
+  "name": "Ford Everest",
+  "file": "cars/ford-everest.svg",
+  "type": "SUV"
+ },
+ {
+  "id": "toyota-hilux",
+  "name": "Toyota Hilux",
+  "file": "cars/toyota-hilux.svg",
+  "type": "Pickup"
+ },
+ {
+  "id": "ford-ranger",
+  "name": "Ford Ranger",
+  "file": "cars/ford-ranger.svg",
+  "type": "Pickup"
+ },
+ {
+  "id": "nissan-navara",
+  "name": "Nissan Navara",
+  "file": "cars/nissan-navara.svg",
+  "type": "Pickup"
+ },
+ {
+  "id": "mitsubishi-strada",
+  "name": "Mitsubishi Strada",
+  "file": "cars/mitsubishi-strada.svg",
+  "type": "Pickup"
+ },
+ {
+  "id": "toyota-hiace-commuter",
+  "name": "Toyota HiAce Commuter",
+  "file": "cars/toyota-hiace-commuter.svg",
+  "type": "Van"
+ },
+ {
+  "id": "toyota-hiace-grandia",
+  "name": "Toyota HiAce Grandia",
+  "file": "cars/toyota-hiace-grandia.svg",
+  "type": "Van"
+ },
+ {
+  "id": "nissan-urvan",
+  "name": "Nissan Urvan",
+  "file": "cars/nissan-urvan.svg",
+  "type": "Van"
+ },
+ {
+  "id": "hyundai-staria",
+  "name": "Hyundai Staria",
+  "file": "cars/hyundai-staria.svg",
+  "type": "Van"
+ },
+ {
+  "id": "mitsubishi-l300",
+  "name": "Mitsubishi L300",
+  "file": "cars/mitsubishi-l300.svg",
+  "type": "Van"
+ }
+]

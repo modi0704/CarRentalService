@@ -1,7 +1,7 @@
 # RentaKo
 
 Online booking for car rental shops in the Philippines.
-The spec, build plan and design are in the folder above this one.
+The spec, build plan, design and the guide for going online are in `docs/`.
 
 ## Run it on this PC
 
@@ -13,7 +13,15 @@ Double-click `Start RentaKo.cmd`. It needs Node.js and Docker Desktop.
 | Test emails (nothing is really sent) | http://127.0.0.1:54324 |
 | Pretend payment page for plans (no real money) | Opens by itself when you pay for a plan |
 
-On a new PC, first run `npm install`, copy `.env.example` to `.env.local`, and fill in the two keys shown by `npx supabase status` (publishable and secret).
+The first start on a new computer takes a few minutes. It downloads what it needs and makes `.env.local` by itself.
+
+Without the start file (such as on a Mac), run these: `npm install`, `npm run db:start`, `npm run db:update`, `node tools/first-start.mjs`, then `node tools/pretend-paymongo.mjs` and `npm run dev` next to each other.
+
+## Two computers
+
+The code and the docs are on GitHub. The local database is not: each computer has its own test shops and accounts, and its own `.env.local`.
+
+Before you start: `git pull`. When you stop: commit and `git push`.
 
 ## Check the code
 
@@ -42,7 +50,7 @@ To take the right away again: `node tools/make-admin.mjs the@email.com remove`
 
 ## Going online
 
-The owner's part is in `RENTAKO_GO_LIVE.md`, in the folder above this one.
+The owner's part is in `docs/RENTAKO_GO_LIVE.md`.
 
 1. Accounts needed: GitHub (private), Supabase Pro in Singapore, Vercel Pro.
 2. Database: `npx supabase link`, then `npx supabase db push`.
