@@ -1222,10 +1222,26 @@ describe("the booking page", () => {
 
   // Pickup, return and blocked dates ---------------------------------------------
 
-  const trip = (id: string, paid: string | null = null, deposit: string | null = null, user = one.admin) =>
-    call("start_trip($1, $2, $3)", [id, paid, deposit], user);
-  const back = (id: string, more: { paid?: string; deposit?: string; kept?: number; why?: string } = {}, user = one.admin) =>
-    call("end_trip($1, $2, $3, $4, $5)", [id, more.paid ?? null, more.deposit ?? null, more.kept ?? 0, more.why ?? null], user);
+  /** The amounts that the shop sees on its screen. */
+  const due = async (id: string) =>
+    (
+      await db.query(
+        `select grand_total - private.paid(id, 'reservation_fee') - private.paid(id, 'balance') as rent,
+           case when deposit_returned_at is null then security_deposit - private.paid(id, 'deposit') else 0 end as deposit,
+           case when deposit_returned_at is null then private.paid(id, 'deposit') else 0 end as in_hand
+         from bookings where id = $1`,
+        [id],
+      )
+    ).rows[0] as { rent: string; deposit: string; in_hand: string };
+  const trip = async (id: string, paid: string | null = null, deposit: string | null = null, user = one.admin) => {
+    const seen = await due(id);
+    return call("start_trip($1, $2, $3, $4, $5)", [id, paid, seen.rent, deposit, seen.deposit], user);
+  };
+  type Back = { paid?: string; deposit?: string; kept?: number; why?: string };
+  const back = async (id: string, { paid, deposit, kept = 0, why }: Back = {}, user = one.admin) => {
+    const seen = await due(id);
+    return call("end_trip($1, $2, $3, $4, $5, $6, $7)", [id, paid, seen.rent, deposit, seen.in_hand, kept, why], user);
+  };
   const undo = (id: string, was: string, user = one.admin) => call("undo_trip_step($1, $2)", [id, was], user);
   const closed = (from: string, until: string, car = one.car, user = one.admin, why = "maintenance", note: string | null = null) =>
     call("block_dates($1, $2, $3, $4, $5)", [car, from, until, why, note], user).then((r) => r.rows[0].block_dates as string);
@@ -1335,6 +1351,51 @@ describe("the booking page", () => {
     await reserve({ ...soon, phone: "09170000002" });
   });
 
+  test("nobody takes a late car before the job has seen it, also not after an undone return", async () => {
+    const id = await book(db, one, await at("-3 days"), await at("-1 hour"));
+    const [from, to] = [await at("3 hours"), await at("5 hours")];
+    await trip(id);
+    expect(await refused(() => reserve({ from, to }))).toBe("car_taken");
+    expect(await refused(() => closed(from, to))).toBe("car_taken");
+    await back(id);
+    await undo(id, "completed");
+    expect((await cars()).find((c) => c.id === one.car)!.busy_until.at(-1)).toEqual(await at("1 day"));
+    expect(await refused(() => reserve({ from, to }))).toBe("car_taken");
+    await reserve({ from: await at("2 days"), to: await at("3 days") });
+  });
+
+  test("undo needs to know which step, so an unpaid booking can't become a trip", async () => {
+    const { id } = await reserve();
+    expect(await refused(() => call("undo_trip_step($1, null)", [id]))).toBe("already_done");
+    expect((await row(id)).status).toBe("held");
+  });
+
+  test("only the amount on the screen is recorded", async () => {
+    await change("usual_deposit = 3000");
+    const { id } = await confirmed();
+    const go = (rent: number, deposit: number) => call("start_trip($1, 'cash', $2, 'cash', $3)", [id, rent, deposit]);
+    expect(await refused(() => go(1500, 3000))).toBe("amount_changed"); // 2,500 is left
+    expect(await refused(() => go(2500, 2000))).toBe("amount_changed");
+    expect(await row(id)).toMatchObject({ status: "confirmed", picked_up_at: null });
+    expect(await pays(id)).toHaveLength(1);
+    await go(2500, 3000);
+    const end = (deposit: number) => call("end_trip($1, null, null, 'cash', $2)", [id, deposit]);
+    expect(await refused(() => end(1000))).toBe("amount_changed");
+    expect((await row(id)).status).toBe("active");
+    await end(3000);
+    expect((await row(id)).status).toBe("completed");
+  });
+
+  test("a deposit also has to go back when the booking is cancelled", async () => {
+    await change("usual_deposit = 3000");
+    const { id, code } = await confirmed();
+    await record(id, "deposit", 3000);
+    await call("cancel_booking($1, 'Changed plans', false)", [id]);
+    expect(await open()).toContain(code);
+    await call("return_deposit($1, 'cash')", [id]);
+    expect(await open()).not.toContain(code);
+  });
+
   test("a late car is kept up to its next booking", async () => {
     const id = await book(db, one, await at("-3 days"), await at("-1 hour"));
     await book(db, one, await at("4 hours"), await at("2 days"));
@@ -1400,7 +1461,7 @@ describe("the booking page", () => {
     for (const go of [...tries(one.owner), () => call("unblock_dates($1)", [blocked], one.owner)])
       expect(await refused(go)).toBe("shop_locked");
     expect(await lists(one.owner)).toEqual([1, 1, 0, 2]);
-    for (const sql of ["start_trip($1)", "block_dates($1, now(), now(), 'walk_in')", "find_bookings($1)", "open_matters($1)", "monthly_income($1)"])
+    for (const sql of ["start_trip($1)", "end_trip($1)", "block_dates($1, now(), now(), 'walk_in')", "find_bookings($1)", "open_matters($1)", "monthly_income($1)"])
       expect(await refused(() => visitor(`select ${sql}`, [id]))).toContain("permission denied");
     expect(await refused(() => as(one.owner, () => db.query("delete from date_blocks")))).toContain("permission denied");
   });
@@ -1422,10 +1483,11 @@ describe("the booking page", () => {
     const find = async (typed = "", show: string | null = null) =>
       (await as(one.admin, () => db.query("select customer_name from find_bookings($1, $2, $3)", [one.business, show, typed]))).rows
         .map((r) => r.customer_name);
-    for (const typed of ["maria", "pena MARIA", "PEÑA", "0917 123 4567", "0917-123", maria.code, maria.code.slice(-4), "nbc1863", "vios 2023", "  peña  "])
+    for (const typed of ["maria", "pena MARIA", "PEÑA", "0917 123 4567", "0917-123", maria.code, maria.code.slice(-4), "nbc1863", "vios 2023", "  peña  ", "+639171234567", "+63 917 123 4567", "639171234567"])
       expect([typed, await find(typed)]).toEqual([typed, ["María Peña"]]);
     expect((await find("vios")).sort()).toEqual(["Jun Abad", "María Peña"]);
     expect(await find("maria abad")).toEqual([]);
+    expect(await find("4567rk")).toEqual([]); // the end of the number and the start of the code
     expect(await find("%")).toHaveLength(2); // only signs: nothing to look for
     expect(await find("", "confirmed")).toEqual(["María Peña"]);
     expect(await find("jun", "confirmed")).toEqual([]);
@@ -1518,7 +1580,7 @@ test("two people tap pickup at the same moment: it happens once", () =>
       `select set_config('request.jwt.claims', '${JSON.stringify({ sub: user, role: "authenticated" })}', false); select ${sql}`;
     for (let i = 0; i < 10; i++) {
       const id = await book(c, shop, "2027-01-10 08:00+08", "2027-01-12 08:00+08");
-      const go = `start_trip('${id}', 'cash')`;
+      const go = `start_trip('${id}', 'cash', 1500)`;
       expect(reasons(await race(as(shop.owner, go), as(shop.admin, go)))).toEqual(["already_done"]);
       const { rows } = await c.query("select count(*)::int as paid from payments where booking_id = $1", [id]);
       expect(rows).toEqual([{ paid: 1 }]);

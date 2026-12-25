@@ -24,6 +24,16 @@ export function Filters({
   const [busy, start] = useTransition();
   const [chosen, choose] = useOptimistic(show);
   const [text, setText] = useState(typed);
+  // The page stays in memory. When it opens again with another search in its address, the box must follow.
+  const [sent, setSent] = useState(typed);
+  const [shown, setShown] = useState(typed);
+  if (typed !== shown) {
+    setShown(typed);
+    if (typed !== sent) {
+      setSent(typed);
+      setText(typed);
+    }
+  }
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -36,6 +46,7 @@ export function Filters({
       const next = new URLSearchParams();
       if (status) next.set("show", status);
       if (search.trim()) next.set("find", search.trim());
+      setSent(search.trim());
       router.replace(next.size ? `/dashboard/bookings?${next}` : "/dashboard/bookings", { scroll: false });
     });
 

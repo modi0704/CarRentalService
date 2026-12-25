@@ -15,15 +15,16 @@ export const metadata: Metadata = { title: "Bookings" };
 
 type Props = PageProps<"/dashboard/bookings">;
 
-/** The list grows by this many. */
+/** The list grows by this many, up to the most the database gives at once. */
 const step = 50;
+const most = 1000;
 const isStatus = (value: unknown): value is Status => typeof value === "string" && Object.hasOwn(bookingLooks, value);
 
 async function Bookings({ searchParams }: Pick<Props, "searchParams">) {
   const { show: status, find, rows } = await searchParams;
   const show = isStatus(status) ? status : undefined;
   const typed = typeof find === "string" ? find.slice(0, 80) : "";
-  const amount = Math.min(Math.max(Number(rows) || step, step), 1000);
+  const amount = Math.min(Math.max(Number(rows) || step, step), most);
   const [{ bookings, more }, counts] = await Promise.all([findBookings(show, typed, amount), countBookings()]);
 
   if (!Object.keys(counts).length)
@@ -44,6 +45,11 @@ async function Bookings({ searchParams }: Pick<Props, "searchParams">) {
         ) : (
           <p role="status" className="px-5 py-10 text-center text-grey">
             {typed ? "No booking matches your search." : "No bookings here."}
+          </p>
+        )}
+        {bookings.length === most && (
+          <p className="border-t border-line px-5 py-4 text-center text-grey">
+            Only the first {most.toLocaleString("en-US")} show here. Use the search to find others.
           </p>
         )}
         {more && (

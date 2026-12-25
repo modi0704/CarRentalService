@@ -21,9 +21,11 @@ const deposit = [
 ] as const;
 export const depositSchema = z.discriminatedUnion("back", deposit, "Choose one.");
 
-export const pickupSchema = z.object({ paid: howOrLater, deposit: howOrLater });
+/** The amounts on the screen. If they aren't right anymore, nothing is recorded. */
+const seen = { paid_amount: z.coerce.number(), deposit_amount: z.coerce.number() };
+export const pickupSchema = z.object({ paid: howOrLater, deposit: howOrLater, ...seen });
 export const returnSchema = z.intersection(
-  z.object({ paid: howOrLater }),
+  z.object({ paid: howOrLater, ...seen }),
   z.discriminatedUnion(
     "back",
     [...deposit, z.object({ back: z.literal("later"), how: z.string().transform(() => undefined), ...nothingKept })],

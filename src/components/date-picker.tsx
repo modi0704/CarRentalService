@@ -1,8 +1,18 @@
 "use client";
 
 import { useId, useState } from "react";
-import { busyUntil, datesProblem, isFullDay, lastDay, tripDays, type Busy, type Dates } from "@/lib/booking/trip";
 import {
+  busyUntil,
+  datesProblem,
+  isFullDay,
+  lastDay,
+  maxDays,
+  tripDays,
+  type Busy,
+  type Dates,
+} from "@/lib/booking/trip";
+import {
+  addDays,
   daysOf,
   formatDate,
   formatDateTime,
@@ -63,18 +73,25 @@ export function DatePicker({
   const say = wording[kind];
   const clock = toManila(now);
   const today = clock.slice(0, 10);
-  const last = lastDay(now);
-
   const [pickupDay, setPickupDay] = useState(start.pickup.slice(0, 10));
   const [backDay, setBackDay] = useState<string | undefined>(start.back.slice(0, 10));
   const [pickupTime, setPickupTime] = useState(start.pickup.slice(11));
   const [backTime, setBackTime] = useState(start.back.slice(11));
   const [month, setMonth] = useState(pickupDay.slice(0, 7));
+  // Only the first day has to be within a year.
+  const last = backDay ? lastDay(now) : addDays(pickupDay, maxDays);
 
   // Only times that are possible. If the chosen one isn't anymore, take one that is.
   const pickupTimes = allTimes.filter((time) => `${pickupDay}T${time}` >= clock);
   const from = pickupTimes.includes(pickupTime) ? pickupTime : pickupTimes[0];
-  const backTimes = backDay === pickupDay ? allTimes.filter((time) => time > from) : allTimes;
+  // Blocked dates may end at midnight, right when a booking starts.
+  const endsAtMidnight = (day: string) => kind === "block" && !backDay && day > pickupDay && !isFullDay(busy, addDays(day, -1));
+  const backTimes =
+    backDay === pickupDay
+      ? allTimes.filter((time) => time > from)
+      : kind === "block" && backDay && isFullDay(busy, backDay)
+        ? allTimes.slice(0, 1)
+        : allTimes;
   const until = backTimes.includes(backTime)
     ? backTime
     : (backTimes.find((time) => time >= "17:00") ?? backTimes.at(-1));
@@ -97,7 +114,9 @@ export function DatePicker({
       : say.hint;
 
   const canPick = (day: string) =>
-    day <= last && !isFullDay(busy, day) && (day > today || (day === today && `${day}T23:30` >= clock));
+    day <= last &&
+    (!isFullDay(busy, day) || endsAtMidnight(day)) &&
+    (day > today || (day === today && `${day}T23:30` >= clock));
   const pick = (day: string) => {
     if (backDay || day < pickupDay) {
       setPickupDay(day);

@@ -26,7 +26,7 @@ async function getBars({ from, until }: Time): Promise<Bar[]> {
       .eq("business_id", shop.id)
       .in("status", ["held", "payment_submitted", "confirmed", "active", "completed"])
       .or(`pickup_at.lt.${end},picked_up_at.lt.${end}`)
-      .or(`return_at.gt.${start},status.eq.active`),
+      .or(`return_at.gt.${start},returned_at.gt.${start},status.eq.active`),
     supabase
       .from("date_blocks")
       .select("id, vehicle_id, start_at, end_at, reason, notes")
@@ -52,8 +52,8 @@ async function getBars({ from, until }: Time): Promise<Bar[]> {
       name: one.customer_name,
       late,
       from: Math.min(pickup, one.picked_up_at ? Date.parse(one.picked_up_at) : Infinity),
-      // A car that isn't back yet is still out. One that came back early was free from then on.
-      until: late ? now : Math.min(back, one.returned_at ? Date.parse(one.returned_at) : Infinity),
+      // A car that isn't back yet is still out. One that came back early or late was out until then.
+      until: late ? now : one.returned_at ? Date.parse(one.returned_at) : back,
     });
   }
   for (const one of blocks.data)
@@ -94,8 +94,13 @@ export async function getBusyTimes() {
   const now = new Date();
   const until = +fromManila(`${addDays(toManila(now).slice(0, 10), 500)}T00:00`);
   const bars = await getBars({ from: +now, until });
+  // The database keeps a late car for the next 24 hours, up to what comes next.
+  const freeAgain = (bar: Bar) =>
+    bar.kind === "booking" && bar.late
+      ? Math.min(+now + 24 * 3_600_000, ...bars.filter((b) => b.car === bar.car && b.from >= bar.until).map((b) => b.from))
+      : bar.until;
   const times: Record<string, { from: string; until: string }[]> = {};
-  for (const bar of bars.sort((a, b) => a.from - b.from))
-    (times[bar.car] ??= []).push({ from: toManila(new Date(bar.from)), until: toManila(new Date(bar.until)) });
+  for (const bar of bars.toSorted((a, b) => a.from - b.from))
+    (times[bar.car] ??= []).push({ from: toManila(new Date(bar.from)), until: toManila(new Date(freeAgain(bar))) });
   return times;
 }

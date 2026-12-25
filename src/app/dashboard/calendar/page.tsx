@@ -28,6 +28,7 @@ const marks = [
 ] as const;
 
 function Move({ to, label, back }: { to: string; label: string; back?: boolean }) {
+  if (!isDay(`${to}-01`)) return <span className="size-11 shrink-0" />;
   return (
     <Link
       href={`/dashboard/calendar?month=${to}`}

@@ -8,7 +8,9 @@ import { tripDates } from "./words";
 /** What waits for the shop, one card for each kind. */
 export async function OpenMatters({ only }: { only?: "receipts" | "rest" }) {
   const { receipts, refunds, deposits, unpaid } = await getOpenMatters();
-  const returned = (one: Booking) => `Returned ${formatDate(new Date(one.returned_at!))}`;
+  const cancelled = (one: Booking) => `Cancelled ${formatDate(new Date(one.cancelled_at!))}`;
+  const ended = (one: Booking) =>
+    one.status === "cancelled" ? cancelled(one) : `Returned ${formatDate(new Date(one.returned_at!))}`;
   const kinds = [
     {
       title: "Receipts to check",
@@ -21,10 +23,10 @@ export async function OpenMatters({ only }: { only?: "receipts" | "rest" }) {
       title: "Refunds to send",
       of: refunds,
       amount: (one: Booking) => one.money.toRefund,
-      text: (one: Booking) => `Cancelled ${formatDate(new Date(one.cancelled_at!))}`,
+      text: cancelled,
     },
-    { title: "Deposits to give back", of: deposits, amount: (one: Booking) => one.money.deposit, text: returned },
-    { title: "Payments to collect", of: unpaid, amount: (one: Booking) => one.money.toPay, text: returned },
+    { title: "Deposits to give back", of: deposits, amount: (one: Booking) => one.money.deposit, text: ended },
+    { title: "Payments to collect", of: unpaid, amount: (one: Booking) => one.money.toPay, text: ended },
   ];
   return kinds
     .filter(({ of }) => of.length && (!only || (of === receipts) === (only === "receipts")))

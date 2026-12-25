@@ -154,10 +154,12 @@ describe("the shop's forms", () => {
     expect(paymentSchema.safeParse({ how: "gateway", amount: "1" }).success).toBe(false);
   });
   test("at pickup and return, money can also come later", () => {
-    expect(pickupSchema.parse({ paid: "cash", deposit: "later" })).toEqual({ paid: "cash", deposit: undefined });
-    expect(Object.keys(fieldErrors(pickupSchema.safeParse({ paid: "", deposit: "" }).error!))).toEqual(["paid", "deposit"]);
-    const typed = { paid: "later", back: "later", how: "", kept: "", reason: "" };
-    expect(returnSchema.parse(typed)).toEqual({ paid: undefined, back: "later", how: undefined, kept: 0, reason: undefined });
+    const onScreen = { paid_amount: "2500", deposit_amount: "3000" };
+    const seen = { paid_amount: 2500, deposit_amount: 3000 };
+    expect(pickupSchema.parse({ paid: "cash", deposit: "later", ...onScreen })).toEqual({ paid: "cash", deposit: undefined, ...seen });
+    expect(Object.keys(fieldErrors(pickupSchema.safeParse({ paid: "", deposit: "", ...onScreen }).error!))).toEqual(["paid", "deposit"]);
+    const typed = { paid: "later", back: "later", how: "", kept: "", reason: "", ...onScreen };
+    expect(returnSchema.parse(typed)).toEqual({ paid: undefined, back: "later", how: undefined, kept: 0, reason: undefined, ...seen });
     expect(returnSchema.parse({ ...typed, back: "part", how: "gcash", kept: "500", reason: "Scratch" })).toMatchObject({ kept: 500, how: "gcash" });
     expect(Object.keys(fieldErrors(returnSchema.safeParse({ ...typed, paid: "", back: "" }).error!))).toEqual(["paid", "back"]);
     expect(Object.keys(fieldErrors(returnSchema.safeParse({ ...typed, back: "all" }).error!))).toEqual(["how"]);

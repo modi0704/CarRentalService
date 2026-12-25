@@ -295,11 +295,13 @@ function Deposit({ booking, canChange }: { booking: Booking; canChange: boolean 
       ) : (
         <>
           <p>
-            {money.deposit > 0
-              ? status === "completed"
-                ? "The car is back, so give the deposit back too. You can keep a part, such as for damage."
-                : "Give it back when the car returns. You can keep a part, such as for damage."
-              : `Collect ${formatPeso(booking.security_deposit)} at pickup. You give it back when the car returns.`}
+            {!money.deposit
+              ? `Collect ${formatPeso(booking.security_deposit)} at pickup. You give it back when the car returns.`
+              : status === "cancelled"
+                ? `This booking was cancelled, so give the ${formatPeso(money.deposit)} deposit back.`
+                : status === "completed"
+                  ? "The car is back, so give the deposit back too. You can keep a part, such as for damage."
+                  : "Give it back when the car returns. You can keep a part, such as for damage."}
           </p>
           {canChange && (
             <div className="flex flex-col gap-2 sm:flex-row">

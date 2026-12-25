@@ -282,7 +282,7 @@ isOneToOne: false
 { Args: { "shop_city": string,"shop_name": string,"shop_slug": string }; Returns: string
                            },
 "end_trip":
-{ Args: { "booking": string,"deposit_how"?: Database["public"]['Enums']["payment_method"],"kept"?: number,"paid_how"?: Database["public"]['Enums']["payment_method"],"why"?: string }; Returns: undefined
+{ Args: { "booking": string,"deposit"?: number,"deposit_how"?: Database["public"]['Enums']["payment_method"],"kept"?: number,"paid"?: number,"paid_how"?: Database["public"]['Enums']["payment_method"],"why"?: string }; Returns: undefined
                            },
 "find_bookings":
 { Args: { "shop": string,"show"?: Database["public"]['Enums']["booking_status"],"typed"?: string }; Returns: {
@@ -443,7 +443,7 @@ isOneToOne: false
 { Args: { "how": Database["public"]['Enums']["payment_method"],"key": string }; Returns: string
                            },
 "start_trip":
-{ Args: { "booking": string,"deposit_how"?: Database["public"]['Enums']["payment_method"],"paid_how"?: Database["public"]['Enums']["payment_method"] }; Returns: undefined
+{ Args: { "booking": string,"deposit"?: number,"deposit_how"?: Database["public"]['Enums']["payment_method"],"paid"?: number,"paid_how"?: Database["public"]['Enums']["payment_method"] }; Returns: undefined
                            },
 "unblock_dates":
 { Args: { "block": string }; Returns: undefined

@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { fieldErrors, text, typedIn, type FormState } from "../form";
 import { explain } from "../problem";
 import { createClient } from "../supabase/server";
+import type { Status } from "./bookings";
 import {
   cancelSchema,
   depositSchema,
@@ -26,6 +27,8 @@ const refused: Record<string, string> = {
   car_archived: "This car is archived. Bring it back first.",
   too_late: "These dates are already over.",
   car_is_out: "This car is still on another trip. Mark that one as returned first.",
+  amount_changed: "The amounts changed in the meantime. Check them, then try again.",
+  changed: "This booking changed in the meantime, so nothing was saved. Reload the page to see how it is now.",
 };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -34,13 +37,24 @@ async function run(
   change: (supabase: Client) => PromiseLike<{ error: { message: string; code?: string } | null }>,
   /** What a refusal means here, when that isn't the usual. */
   meaning: Record<string, string> = {},
+  /** For a step to another status: where the booking should be after it. */
+  goal?: { booking: string; ends: Status[] },
 ): Promise<FormState> {
-  const { error } = await change(await createClient());
-  // "Already done" means someone else was faster, or a double tap. The page then shows how it is now.
-  if (!error || error.message === "already_done") {
+  const supabase = await createClient();
+  const { error } = await change(supabase);
+  const refresh = () => {
     revalidatePath("/dashboard", "layout");
     return {};
+  };
+  if (!error) return refresh();
+  // "Already done" means someone else was faster, or a double tap. The page then shows how it is now.
+  // Unless the booking went somewhere else, such as when the renter just cancelled.
+  if (error.message === "already_done") {
+    if (!goal) return refresh();
+    const { data } = await supabase.from("bookings").select("status").eq("id", goal.booking).maybeSingle();
+    return data && goal.ends.includes(data.status) ? refresh() : { problem: refused.changed };
   }
+  if (error.message === "amount_changed") refresh(); // the form then shows the new amounts
   if (error.message === "too_much") return { errors: { amount: "This is more than what's left." } };
   return { problem: meaning[error.message] ?? refused[error.message] ?? explain(error) };
 }
@@ -53,9 +67,15 @@ function read<T>(schema: z.ZodType<T>, form: FormData, keys: string[]) {
 
 const booking = (form: FormData) => text(form, "booking");
 
+const step = (form: FormData, ends: Status[], change: Parameters<typeof run>[0], meaning?: Record<string, string>) =>
+  run(change, meaning, { booking: booking(form), ends });
+const paidFor: Status[] = ["confirmed", "active", "completed"];
+
 /** The payment of a receipt has arrived. */
 export async function approveReceipt(form: FormData) {
-  return run((supabase) => supabase.rpc("check_fee", { booking: booking(form), arrived: true }));
+  return step(form, paidFor, (supabase) =>
+    supabase.rpc("check_fee", { booking: booking(form), arrived: true }),
+  );
 }
 
 /** It hasn't. Cancels the booking, unless the renter already did. */
@@ -64,7 +84,7 @@ export async function rejectReceipt(form: FormData): Promise<FormState> {
   if (!data) return { typed, errors };
   return {
     typed,
-    ...(await run((supabase) =>
+    ...(await step(form, ["cancelled"], (supabase) =>
       supabase.rpc("check_fee", { booking: booking(form), arrived: false, why: data.reason }),
     )),
   };
@@ -76,7 +96,9 @@ export async function markPaid(form: FormData): Promise<FormState> {
   if (!data) return { typed, errors };
   return {
     typed,
-    ...(await run((supabase) => supabase.rpc("check_fee", { booking: booking(form), arrived: true, how: data.how }))),
+    ...(await step(form, paidFor, (supabase) =>
+      supabase.rpc("check_fee", { booking: booking(form), arrived: true, how: data.how }),
+    )),
   };
 }
 
@@ -85,7 +107,7 @@ export async function cancelBooking(form: FormData): Promise<FormState> {
   if (!data) return { typed, errors };
   return {
     typed,
-    ...(await run((supabase) =>
+    ...(await step(form, ["cancelled"], (supabase) =>
       supabase.rpc("cancel_booking", {
         booking: booking(form),
         why: data.reason,
@@ -125,11 +147,19 @@ export async function returnDeposit(form: FormData): Promise<FormState> {
 
 /** The renter has the car now. Also records the money that came in. */
 export async function startTrip(form: FormData): Promise<FormState> {
-  const { typed, data, errors } = read(pickupSchema, form, ["paid", "deposit"]);
+  const { typed, data, errors } = read(pickupSchema, form, ["paid", "deposit", "paid_amount", "deposit_amount"]);
   if (!data) return { typed, errors };
-  const result = await run(
+  const result = await step(
+    form,
+    ["active", "completed"],
     (supabase) =>
-      supabase.rpc("start_trip", { booking: booking(form), paid_how: data.paid, deposit_how: data.deposit }),
+      supabase.rpc("start_trip", {
+        booking: booking(form),
+        paid_how: data.paid,
+        paid: data.paid_amount,
+        deposit_how: data.deposit,
+        deposit: data.deposit_amount,
+      }),
     { car_taken: "It's too early. The car has another booking or blocked dates before this pickup." },
   );
   return { typed, ...result };
@@ -137,13 +167,18 @@ export async function startTrip(form: FormData): Promise<FormState> {
 
 /** The car is back. */
 export async function endTrip(form: FormData): Promise<FormState> {
-  const { typed, data, errors } = read(returnSchema, form, ["paid", "back", "how", "kept", "reason"]);
+  const { typed, data, errors } = read(returnSchema, form, [
+    ...["paid", "back", "how", "kept", "reason"],
+    ...["paid_amount", "deposit_amount"],
+  ]);
   if (!data) return { typed, errors };
-  const result = await run((supabase) =>
+  const result = await step(form, ["completed"], (supabase) =>
     supabase.rpc("end_trip", {
       booking: booking(form),
       paid_how: data.paid,
+      paid: data.paid_amount,
       deposit_how: data.how,
+      deposit: data.deposit_amount,
       kept: data.kept,
       why: data.reason,
     }),
@@ -153,11 +188,13 @@ export async function endTrip(form: FormData): Promise<FormState> {
 }
 
 export async function undoPickup(form: FormData) {
-  return run((supabase) => supabase.rpc("undo_trip_step", { booking: booking(form), was: "active" }));
+  return step(form, ["confirmed"], (supabase) =>
+    supabase.rpc("undo_trip_step", { booking: booking(form), was: "active" }),
+  );
 }
 
 export async function undoReturn(form: FormData) {
-  return run((supabase) => supabase.rpc("undo_trip_step", { booking: booking(form), was: "completed" }), {
+  return step(form, ["active"], (supabase) => supabase.rpc("undo_trip_step", { booking: booking(form), was: "completed" }), {
     car_taken: "This can't be undone. The car has a new booking or blocked dates now.",
     car_is_out: "This can't be undone. The car is on another trip now.",
   });

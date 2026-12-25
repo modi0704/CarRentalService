@@ -246,19 +246,23 @@ export const ReturnDeposit = ({ booking, amount }: { booking: string; amount: nu
 );
 
 /** Money that should come in now. "Not paid yet" is fine too: it stays open on the booking. */
-const Received = ({ name, label, amount, state }: { name: string; label: string; amount: number; state: FormState }) =>
-  amount > 0 ? (
-    <Choice
-      name={name}
-      label={`${label}: ${formatPeso(amount)}`}
-      options={{ ...methods, later: "Not paid yet" }}
-      defaultValue={state.typed?.[name]}
-      error={state.errors?.[name]}
-      pairs
-    />
-  ) : (
-    <input type="hidden" name={name} value="later" />
-  );
+const Received = ({ name, label, amount, state }: { name: string; label: string; amount: number; state: FormState }) => (
+  <>
+    <input type="hidden" name={`${name}_amount`} value={amount} />
+    {amount > 0 ? (
+      <Choice
+        name={name}
+        label={`${label}: ${formatPeso(amount)}`}
+        options={{ ...methods, later: "Not paid yet" }}
+        defaultValue={state.typed?.[name]}
+        error={state.errors?.[name]}
+        pairs
+      />
+    ) : (
+      <input type="hidden" name={name} value="later" />
+    )}
+  </>
+);
 
 export const PickUp = ({
   booking,
@@ -307,6 +311,7 @@ export const Return = ({ booking, toPay, deposit }: { booking: string; toPay: nu
       <>
         <Id booking={booking} />
         <Received name="paid" label="Left to pay" amount={toPay} state={state} />
+        <input type="hidden" name="deposit_amount" value={deposit} />
         {deposit > 0 ? (
           <DepositBack amount={deposit} later {...state} />
         ) : (

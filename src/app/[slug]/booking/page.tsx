@@ -61,7 +61,8 @@ function cancelText(booking: MyBooking, now: Date) {
   const { reservation_fee, refund_until, payments } = booking;
   const more = payments.reduce((total, one) => (one.type === "balance" ? total + one.amount : total), 0);
   const inTime = !!refund_until && Date.parse(refund_until) > +now;
-  const back = more + (inTime ? reservation_fee : 0);
+  const { deposit } = moneyOf(booking, payments);
+  const back = more + (inTime ? reservation_fee : 0) + (booking.deposit_returned_at ? 0 : deposit);
   return [
     back > 0 && `You get ${formatPeso(back)} back. The shop sends it to you.`,
     !inTime && `The ${formatPeso(reservation_fee)} reservation fee isn't returned.`,
@@ -88,7 +89,7 @@ function depositText(booking: MyBooking) {
   const { deposit, depositReturned } = moneyOf(booking, booking.payments);
   if (!deposit) return null;
   if (!booking.deposit_returned_at)
-    return booking.status === "completed"
+    return ["completed", "cancelled"].includes(booking.status)
       ? `The shop still has your ${formatPeso(deposit)}.`
       : `You gave ${formatPeso(deposit)}. You get it back when you return the car.`;
   const on = when(booking.deposit_returned_at);

@@ -86,8 +86,8 @@ export const getOpenMatters = cache(async () => {
   open.sort((a, b) => since(a) - since(b));
   return {
     receipts: open.filter((one) => one.toCheck),
-    refunds: open.filter((one) => !one.toCheck && one.status === "cancelled"),
-    deposits: open.filter((one) => one.status === "completed" && one.holdsDeposit),
+    refunds: open.filter((one) => !one.toCheck && one.status === "cancelled" && one.money.toRefund > 0),
+    deposits: open.filter((one) => ["completed", "cancelled"].includes(one.status) && one.holdsDeposit),
     unpaid: open.filter((one) => one.status === "completed" && one.money.toPay > 0),
   };
 });
