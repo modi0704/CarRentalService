@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
+/** Pages that are opened from More. */
+const inMore = ["/dashboard/more", "/dashboard/plan"];
+
 const items = [
   { href: "/dashboard", icon: "home", label: "Home" },
   { href: "/dashboard/bookings", icon: "bookings", label: "Bookings" },
@@ -32,7 +35,7 @@ function Menu({ path }: { path: string }) {
       <p className="hidden px-3 pt-2 pb-6 text-section font-extrabold text-blue-900 lg:block">RentaKo</p>
       <ul className="mx-auto grid max-w-lg grid-cols-5 lg:max-w-none lg:grid-cols-1 lg:gap-1">
         {items.map(({ href, icon, label }) => {
-          const on = href === "/dashboard" ? path === href : path.startsWith(href);
+          const on = href === "/dashboard" ? path === href : (label === "More" ? inMore : [href]).some((one) => path.startsWith(one));
           return (
             <li key={href}>
               <Link

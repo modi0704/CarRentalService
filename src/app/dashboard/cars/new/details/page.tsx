@@ -18,6 +18,8 @@ type Search = PageProps<"/dashboard/cars/new/details">["searchParams"];
 async function Details({ searchParams }: { searchParams: Search }) {
   const search = await searchParams;
   const get = (key: string) => (typeof search[key] === "string" ? search[key] : "");
+  const shop = await getShop();
+  if (!shop.canChange) redirect("/dashboard/cars");
   if ((await getCarUse()).full) redirect("/dashboard/cars/limit");
 
   const like = get("like") ? await getCar(get("like")) : undefined;
@@ -48,7 +50,7 @@ async function Details({ searchParams }: { searchParams: Search }) {
           </section>
         )
       )}
-      <CarForm car={values} sample={model?.id} usualDeposit={(await getShop()).usual_deposit} />
+      <CarForm car={values} sample={model?.id} usualDeposit={shop.usual_deposit} />
     </div>
   );
 }

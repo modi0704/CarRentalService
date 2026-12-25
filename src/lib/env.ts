@@ -11,6 +11,17 @@ export const supabaseKey = () => need("SUPABASE_PUBLISHABLE_KEY");
 /** Where this website lives, such as https://rentako.ph */
 export const siteUrl = () => need("SITE_URL").replace(/\/$/, "");
 
+/** Can do everything in the database. Only for what PayMongo reports, never for what a person asks. */
+export const supabaseSecretKey = () => need("SUPABASE_SECRET_KEY");
+
+/** Where shops pay for their plan. On a PC without a PayMongo account, tools/pretend-paymongo.mjs answers instead. */
+export const payMongo = () => ({
+  url: (process.env.PAYMONGO_API_URL || "https://api.paymongo.com").replace(/\/$/, ""),
+  key: need("PAYMONGO_SECRET_KEY"),
+  methods: (process.env.PAYMONGO_METHODS || "gcash,paymaya,card").split(",").map((one) => one.trim()),
+});
+export const payMongoWebhookSecret = () => need("PAYMONGO_WEBHOOK_SECRET");
+
 /** Login cookies: page scripts can't read them, and online they need https. */
 export const cookieOptions = {
   httpOnly: true,

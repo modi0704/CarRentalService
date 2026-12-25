@@ -2,11 +2,11 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
+import { getLimits } from "../billing/billing";
 import { getShop } from "../shop/shop";
 import { publicUrl, smallCopy } from "../supabase/files";
 import { createClient } from "../supabase/server";
 import type { Database } from "../supabase/types";
-import { carLimit } from "./limit";
 
 type Row = Database["public"]["Tables"]["vehicles"]["Row"];
 
@@ -41,8 +41,7 @@ export async function getCar(id: string) {
 
 /** Cars used and allowed. Everything that isn't archived counts. */
 export async function getCarUse() {
-  const [shop, cars] = await Promise.all([getShop(), getCars()]);
+  const [{ cars: limit }, cars] = await Promise.all([getLimits(), getCars()]);
   const used = cars.filter((car) => !car.archived_at).length;
-  const limit = carLimit(shop.subscription);
   return { used, limit, full: limit !== null && used >= limit };
 }

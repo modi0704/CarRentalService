@@ -4,6 +4,7 @@ import { AskFirst } from "@/components/ask-first";
 import { CopyButton } from "@/components/copy-button";
 import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
+import { getLimits } from "@/lib/billing/billing";
 import { siteUrl } from "@/lib/env";
 import { cancelInvite, removeAdmin } from "@/lib/shop/actions";
 import { getShop } from "@/lib/shop/shop";
@@ -16,8 +17,11 @@ export const metadata: Metadata = { title: "Team" };
 
 async function Team() {
   const shop = await getShop();
-  const [team, invites] = await Promise.all([getTeam(), shop.isOwner ? getInvites() : []]);
-  const max = shop.subscription.plan.max_admin_users;
+  const [team, { people: max }, invites] = await Promise.all([
+    getTeam(),
+    getLimits(),
+    shop.isOwner ? getInvites() : [],
+  ]);
   const full = max !== null && team.length + invites.length >= max;
 
   // Sent by the owner, for example in Messenger. RentaKo sends no invite emails.
@@ -74,7 +78,11 @@ async function Team() {
           ))}
         </ul>
       </section>
-      {shop.isOwner ? (
+      {shop.isOwner && !shop.canChange ? (
+        <div className="rounded-card border border-line bg-white p-4">
+          <Notice look="info">Your shop is locked. You can remove people, but not invite them.</Notice>
+        </div>
+      ) : shop.isOwner ? (
         <InviteForm full={full} max={max} waiting={invites.map((invite) => invite.email)} />
       ) : (
         <div className="rounded-card border border-line bg-white p-4">

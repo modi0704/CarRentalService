@@ -13,7 +13,9 @@ export const getShop = cache(async () => {
     .from("memberships")
     .select(
       `role, shop:businesses!inner(*,
-        subscription:subscriptions!inner(status, trial_ends_at, billing_cycle, extra_vehicles, locked_price_monthly,
+        subscription:subscriptions!inner(status, trial_ends_at, current_period_end, grace_ends_at, next_period_paid,
+          billing_cycle, extra_vehicles, locked_price_monthly,
+          pending_plan_id, pending_billing_cycle, pending_extra_vehicles,
           plan:plans!subscriptions_plan_id_fkey!inner(id, name, max_admin_users, vehicle_limit)))`,
     )
     .eq("user_id", user.id)

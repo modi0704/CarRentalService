@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Steps } from "@/components/steps";
 import { getCarUse } from "@/lib/cars/cars";
+import { getShop } from "@/lib/shop/shop";
 import { PageFrame } from "../../page-frame";
 import { ModelPicker } from "./picker";
 
 export const metadata: Metadata = { title: "Add a car" };
 
 async function StopWhenFull() {
+  if (!(await getShop()).canChange) redirect("/dashboard/cars");
   if ((await getCarUse()).full) redirect("/dashboard/cars/limit");
   return null;
 }

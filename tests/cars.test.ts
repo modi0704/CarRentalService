@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { carLimit, waysToGrow, type Plan } from "@/lib/cars/limit";
+import type { Plan } from "@/lib/billing/plans";
+import { waysToGrow } from "@/lib/cars/limit";
 import { models } from "@/lib/cars/models";
 import { carSchema, toPlate } from "@/lib/cars/schemas";
 import { carCount } from "@/lib/cars/words";
@@ -59,9 +60,7 @@ describe("extra car or upgrade", () => {
     expect(ways).toMatchObject({ best: "upgrade", extra: { total: 999 }, upgrade: { total: 999 } });
   });
 
-  test("the limit is the plan's cars plus the extra ones", () => {
-    expect(carLimit({ extra_vehicles: 2, plan: plans[0] })).toBe(5);
-    expect(carLimit({ extra_vehicles: 2, plan: plans[3] })).toBeNull();
+  test("the number of cars in words", () => {
     expect(carCount(1, 1)).toBe("1 of 1 car used");
     expect(carCount(6, 8)).toBe("6 of 8 cars used");
     expect(carCount(1, null)).toBe("1 car");

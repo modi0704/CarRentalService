@@ -43,6 +43,8 @@ echo   Test emails: http://127.0.0.1:54324
 echo.
 echo   Keep this window open while you use RentaKo. Close it to stop.
 echo.
+rem A pretend payment page, only while there is no PayMongo account. It stops by itself when one is used.
+start "" /b node tools\pretend-paymongo.mjs
 start "" /b powershell -NoProfile -Command "for ($i = 0; $i -lt 60; $i++) { try { Invoke-WebRequest -UseBasicParsing http://localhost:3000 | Out-Null; Start-Process http://localhost:3000; break } catch { Start-Sleep 1 } }"
 call npm run dev
 pause

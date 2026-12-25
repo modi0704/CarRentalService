@@ -16,6 +16,7 @@ import { formatPeso } from "@/lib/money";
 import { getShop } from "@/lib/shop/shop";
 import { OpenMatters } from "./bookings/open-matters";
 import { PageFrame } from "./page-frame";
+import { PlanBanner } from "./plan/banner";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -59,11 +60,12 @@ const shortcuts = [
   ["/dashboard/cars", "cars", "Cars"],
   ["/dashboard/calendar/block", "block-dates", "Block dates"],
   ["/dashboard/more/team", "team", "Team"],
+  ["/dashboard/plan", "plan", "Plan"],
   ["/dashboard/more", "settings", "Settings"],
 ];
 
 const Shortcuts = () => (
-  <ul className="grid grid-cols-3 gap-1 rounded-card border border-line bg-white p-2 sm:grid-cols-6 sm:p-3">
+  <ul className="grid grid-cols-4 gap-1 rounded-card border border-line bg-white p-2 sm:grid-cols-7 sm:p-3">
     {shortcuts.map(([href, icon, label]) => (
       <li key={href}>
         <Link
@@ -226,6 +228,9 @@ export default function Page() {
       }
     >
       <Newest every={60} />
+      <Suspense>
+        <PlanBanner />
+      </Suspense>
       <Shortcuts />
       <Suspense>
         <ToDo />

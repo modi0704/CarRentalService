@@ -69,11 +69,13 @@ export async function saveCar(_: FormState, form: FormData): Promise<FormState> 
 }
 
 export async function archiveCar(form: FormData): Promise<Result> {
-  const { error, refused } = await change(text(form, "id"), { archived_at: new Date().toISOString() });
-  if (refused) return { problem: cantChange };
-  if (error?.message === "car_has_bookings")
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("archive_car", { car: text(form, "id") });
+  if (!error) return refresh();
+  if (error.message === "not_allowed") return { problem: cantChange };
+  if (error.message === "car_has_bookings")
     return { problem: "This car has a booking that isn't finished. Finish or cancel the booking first." };
-  if (error) return { problem: explain(error) };
+  return { problem: explain(error) };
 }
 
 export async function bringBackCar(form: FormData): Promise<Result> {

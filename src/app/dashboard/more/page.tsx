@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SubmitButton } from "@/components/button";
+import { PlanBadge } from "@/components/plan-badge";
 import { RowLink } from "@/components/row-link";
 import { logOut } from "@/lib/auth/actions";
 import { getUser } from "@/lib/auth/user";
+import { getLimits } from "@/lib/billing/billing";
 import { formatDate } from "@/lib/date";
 import { formatPeso } from "@/lib/money";
 import { getShop, pictureUrl } from "@/lib/shop/shop";
@@ -15,14 +17,6 @@ export const metadata: Metadata = { title: "More" };
 
 async function ShopCard() {
   const { name, logo_url, subscription } = await getShop();
-  const { status, trial_ends_at, plan } = subscription;
-  const [text, colors] = {
-    trial: [`Free trial until ${trial_ends_at && formatDate(new Date(trial_ends_at))}`, "bg-blue-100 text-blue-700"],
-    active: [`${plan.name} plan`, "bg-green-100 text-green"],
-    past_due: ["Payment due", "bg-yellow-100 text-ink"],
-    locked: ["Locked", "bg-red-100 text-red"],
-    cancelled: ["Cancelled", "bg-page text-grey"],
-  }[status];
   const logo = pictureUrl(logo_url);
   return (
     <>
@@ -31,8 +25,8 @@ async function ShopCard() {
         <img src={logo} alt="" className="size-14 shrink-0 rounded-field object-contain" />
       )}
       <div className="min-w-0">
-        <p className="text-card break-words">{name}</p>
-        <p className={`mt-1 inline-block rounded-full px-3 py-1 text-small font-semibold ${colors}`}>{text}</p>
+        <p className="mb-1.5 text-card break-words">{name}</p>
+        <PlanBadge status={subscription.status} />
       </div>
     </>
   );
@@ -53,9 +47,17 @@ async function Rules() {
 }
 
 async function Team() {
-  const { isOwner, subscription } = await getShop();
-  const [team, invites] = await Promise.all([getTeam(), isOwner ? getInvites() : undefined]);
-  return teamCount(team.length, subscription.plan.max_admin_users, invites?.length);
+  const { isOwner } = await getShop();
+  const [team, { people }, invites] = await Promise.all([getTeam(), getLimits(), isOwner ? getInvites() : undefined]);
+  return teamCount(team.length, people, invites?.length);
+}
+
+async function Plan() {
+  const { subscription } = await getShop();
+  const { status, trial_ends_at, current_period_end, plan } = subscription;
+  if (status === "trial") return `Free until ${formatDate(new Date(trial_ends_at!))}`;
+  if (status === "active") return `${plan.name}, paid until ${formatDate(new Date(current_period_end!))}`;
+  return "Pay to keep your shop open";
 }
 
 async function Account() {
@@ -85,6 +87,7 @@ export default function Page() {
               <RowLink href="/dashboard/more/payments" icon="payment" title="How renters pay" text={wait(<Payments />)} />
               <RowLink href="/dashboard/more/rules" icon="bookings" title="Booking rules" text={wait(<Rules />)} />
               <RowLink href="/dashboard/more/team" icon="team" title="Team" text={wait(<Team />)} />
+              <RowLink href="/dashboard/plan" icon="plan" title="Plan" text={wait(<Plan />)} />
             </ul>
           </section>
         </div>

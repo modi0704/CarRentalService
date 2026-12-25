@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
 import { Field } from "@/components/field";
@@ -23,7 +24,10 @@ export function InviteForm({ full, max, waiting }: { full: boolean; max: number 
         <Notice look="info">
           {max === 1
             ? "Your plan is for 1 person."
-            : `Your team is full. Your plan allows ${max} people, waiting invites included.`}
+            : `Your team is full. Your plan allows ${max} people, waiting invites included.`}{" "}
+          <Link href="/dashboard/plan" className="underline underline-offset-4">
+            See plans
+          </Link>
         </Notice>
       ) : (
         <form action={action} noValidate className="space-y-4">
