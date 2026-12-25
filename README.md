@@ -52,7 +52,7 @@ To take the right away again: `node tools/make-admin.mjs the@email.com remove`
 
 The owner's part is in `docs/RENTAKO_GO_LIVE.md`.
 
-1. Accounts needed: GitHub (private), Supabase Pro in Singapore, Vercel Pro.
+1. Accounts needed: GitHub (done, public by the owner's choice), Supabase Pro in Singapore, Vercel Pro.
 2. Database: `npx supabase link`, then `npx supabase db push`.
 3. Login settings: copy the `auth` part of `supabase/config.jsonc` to the online project (password rule, email confirmation, two-step codes with an app, both email templates). Set the site address to the real one.
    - Under Authentication > Rate Limits, turn on **IP address forwarding**. Without it, one person guessing passwords can lock out everybody. It needs the new `sb_secret_...` key, not the old service role key.

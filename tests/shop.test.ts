@@ -5,7 +5,7 @@ import { createShopSchema, paymentsSchema, rulesSchema, toMessengerLink, toSlug 
 import { teamCount } from "@/lib/shop/team-count";
 
 test.each([
-  ["Yana's Car Rental", "yanas-car-rental"],
+  ["Nena's Car Rental", "nenas-car-rental"],
   ["Niño & Sons  Rent-a-Car!", "nino-sons-rent-a-car"],
   ["A".repeat(39) + " B", "a".repeat(39)],
   ["***", ""],
@@ -34,7 +34,7 @@ test.each(["0917 123 4567", "+639171234567", "639171234567", "0917-123-4567"])("
 );
 
 test("an empty link comes from the shop's name", () =>
-  expect(createShopSchema.parse({ name: "Yana's Cars", slug: "", city: "Cotabato" }).slug).toBe("yanas-cars"));
+  expect(createShopSchema.parse({ name: "Nena's Cars", slug: "", city: "Cotabato" }).slug).toBe("nenas-cars"));
 
 describe("payment details", () => {
   const empty = {

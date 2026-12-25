@@ -42,6 +42,7 @@ Online booking for car rental shops in the Philippines. Each shop gets a booking
 
 ## Two computers
 
+- The GitHub project is **public** (the owner's choice). Never commit keys, passwords, real names, numbers, emails, IDs, receipts or a copy of the database. Check this before every push.
 - The owner works on a PC and a laptop, through GitHub. Run `git pull` before starting, and commit and push when a piece of work is done.
 - Each computer has its own local database, so test shops and accounts differ.
 - On a new computer, start it as in `README.md`. It needs Git, Node.js and Docker Desktop.

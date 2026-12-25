@@ -31,7 +31,7 @@ Turn on two-step login in each of them. You can start on the free plans to try e
 
 Say **"Let's put RentaKo online"** when section 2 is ready. Claude then:
 
-1. Puts the code on GitHub (private).
+1. Connects the code on GitHub. It is there already, and public, as you chose on Dec 25, 2026.
 2. Sets up the online database and the login settings.
 3. Connects Vercel, the domain and the email sender.
 4. Connects PayMongo, first with test keys, then with the real ones.
