@@ -28,7 +28,7 @@ export function Select({ label, options, empty, hint, error, defaultValue, ...se
           defaultValue={defaultValue}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? `${id}-note` : undefined}
-          className={`h-12 w-full appearance-none rounded-field border bg-white pr-10 pl-3.5 text-body disabled:bg-page ${
+          className={`h-12 w-full appearance-none rounded-field border bg-white pr-9 pl-3.5 text-body text-ellipsis disabled:bg-page ${
             error ? "border-red" : "border-field"
           }`}
         >

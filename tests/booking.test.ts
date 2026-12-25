@@ -38,7 +38,8 @@ describe("dates", () => {
     expect(problem(trip.pickup, "2027-03-27T08:00")).toBeUndefined();
     expect(problem(trip.pickup, "2027-03-27T08:30")).toMatch(/90 days/);
     expect(problem("2027-12-25T08:00", "2027-12-26T08:00")).toBeUndefined();
-    expect(problem("2027-12-26T08:00", "2027-12-27T08:00")).toMatch(/a year/);
+    expect(problem("2027-12-25T23:00", "2027-12-26T08:00")).toBeUndefined();
+    expect(problem("2027-12-25T23:30", "2027-12-26T08:00")).toMatch(/a year/); // to the minute, like the database
   });
   test("less than 2 hours before pickup is too soon", () => {
     expect(isTooSoon({ ...trip, pickup: "2026-12-26T01:00" }, now)).toBe(true);

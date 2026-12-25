@@ -34,7 +34,7 @@ export function datesProblem(trip: Dates, now: Date) {
   if (trip.pickup < toManila(now)) return "This time has passed. Choose a later one.";
   if (trip.back <= trip.pickup) return "The last day must be after the first.";
   if (tripDays(trip) > maxDays) return `Choose ${maxDays} days or less.`;
-  if (trip.pickup.slice(0, 10) > lastDay(now)) return "Choose a day within a year from now.";
+  if (+fromManila(trip.pickup) > +now + maxDaysAhead * 24 * hour) return "Choose a start within a year from now.";
 }
 
 export const isClock = (value: string | null): value is string =>
